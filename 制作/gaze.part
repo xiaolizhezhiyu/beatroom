@@ -1,0 +1,274 @@
+    // Continuous cheek and brow surface, with pigmented fur following the mesh.
+    const faceTone=bear?0xb87448:cat?0xe1a960:rabbit?0xf2e5d3:0xeee6db;
+    const charcoal=paint(0x171620,.08),smoke=paint(0x292437,.2),bronze=paint(0xc3854c,.65);
+    const enamel=paint(0x11111b,.36),ebony=paint(0x1f151b,.17),gum=paint(0x933e42);
+    const facemat=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,envMapIntensity:.35,bumpMap:fabric,bumpScale:.00033});
+    function line3(parent,pts,r,mat,n=16){
+      const path=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
+      return add(new T.TubeGeometry(path,n,r,7,false),mat,0,0,0,parent)
+    }
+    function stroke(parent,pts,r,mat,flatness=.72,groove=0){
+      const path=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),seg=17,sides=12,arr=[],uv=[],inds=[];
+      const frames=path.computeFrenetFrames(seg,false);
+      for(let j=0;j<=seg;j++){
+        const u=j/seg,pt=path.getPointAt(u),rad=r*(.024+Math.pow(Math.sin(PI*u),.62)*(1.24-.48*u));
+        for(let i=0;i<=sides;i++){
+          const theta=tau*i/sides,rr=rad*(1+groove*Math.cos(4*theta));
+          const point=pt.clone().addScaledVector(frames.normals[j],rr*Math.cos(theta)).addScaledVector(frames.binormals[j],rr*flatness*Math.sin(theta));
+          arr.push(...point.toArray());uv.push(i/sides,u);
+          if(i&&j){const q=j*(sides+1)+i;inds.push(q-sides-2,q-sides-1,q,q-sides-2,q,q-1)}
+        }
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(arr,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      geo.setIndex(inds);geo.computeVertexNormals();
+      return add(geo,mat,0,0,0,parent)
+    }
+    function softPlate(parent,outline,z,depth,bevel,mat,inset){
+      const path=new T.Shape();path.moveTo(...outline[0]);
+      for(const p of outline.slice(1)){
+        if(p.length===6)path.bezierCurveTo(...p);else if(p.length===4)path.quadraticCurveTo(...p);else path.lineTo(...p)
+      }
+      path.closePath();
+      if(inset){const cutout=new T.Path(path.getPoints(18).map(p=>new T.Vector2(p.x*inset[0]+inset[2],p.y*inset[1])));cutout.closePath();path.holes.push(cutout)}
+      return add(new T.ExtrudeGeometry(path,{depth,bevelSegments:3,bevelSize:bevel,bevelThickness:bevel,curveSegments:11}),mat,0,0,z,parent)
+    }
+    const smooth=(a,b,x)=>{const u=Math.min(1,Math.max(0,(x-a)/(b-a)));return u*u*(3-2*u)};
+    const shapeFace=new T.SphereGeometry(1,104,66),verts=shapeFace.attributes.position,pigments=[];
+    const coat0=new T.Color(faceTone),lightFur=new T.Color(bear?0xeba568:0xffefd9);
+    const tabby=new T.Color(0x88502d),mask=new T.Color(0x25212a);
+    const blushFur=new T.Color(0xe68476),coatSample=new T.Color();
+    function coatAt(x,y,y0,z0){
+      const col=coatSample.copy(coat0);
+      const X=Math.abs(x),front=smooth(.2,.65,z0);
+      const region=smooth(0,.045,-y-.021+.024*Math.cos(x*9)-.14*(X**2));
+      if(cat){
+        col.lerp(lightFur,front*Math.max(region,.9*(1-smooth(.03,.060,X+.39*(y-.17)))*smooth(.32,.15,y)));
+        const u=X+.18*y+.012*Math.sin(17*y);
+        const taper=Math.min(1,Math.max(0,(y-.235)*5));
+        const stroke1=1-smooth(.006+.019*taper,.014+.022*taper,Math.abs(u-.175)),stroke2=1-smooth(.005+.016*taper,.014+.020*taper,Math.abs(u-.305));
+        const f=Math.max(stroke1*smooth(.269,.39,y),stroke2*smooth(.32,.415,y));
+        col.lerp(tabby,front*f);
+        for(let j=0;j<2;j++)col.lerp(tabby,front*smooth(.339,.466,X)*(1-smooth(.007,.022,Math.abs(y-.032-j*.073-(X-.50)*.47+1.3*(X-.46)**2))));
+      }else if(panda){
+        const da=(X-.248-.21*(.09-y))/.167,db=(y-.063)/.212;
+        col.lerp(mask,(1-smooth(.82,1.12,da*da+db*db))*front)
+      }else col.lerp(lightFur,front*(rabbit?.32:.62)*region);
+      const blushAmt=Math.exp(-(((X-.355)/.075)**2+((y+.093)/.042)**2));
+      if(!bear)col.lerp(blushFur,.53*blushAmt*front);
+      col.multiplyScalar(.92+.105*y0+.055*front);
+      return col
+    }
+    for(let i=0;i<verts.count;i++){
+      let x0=verts.getX(i),y0=verts.getY(i),z0=verts.getZ(i);
+      const width=bear?.593:cat?.586:rabbit?.546:.608;
+      const cheek=Math.exp(-((y0+.27)**2)/.076),topRound=1+.05*y0*y0;
+      const x=width*x0*topRound*(1+cheek*(cat?.10:.068)),y=.074+(rabbit?.567:.549)*y0;
+      const brow=.016*Math.exp(-((y0-.22)**2)/.057);
+      const muzzle=Math.exp(-((x/.256)**2+((y+.148)/.165)**2));
+      const z=z0*(.531+cheek*.019+brow)+(z0>0?muzzle*.094:0);
+      verts.setXYZ(i,x,y,z);
+      if(!cat&&!panda)pigments.push(...coatAt(x,y,y0,z0).toArray())
+    }
+    if(cat||panda){
+      // Bake markings in spherical UV space so the fur pattern stays smooth in a close-up.
+      facemat.vertexColors=false;
+      facemat.map=texture(1024,512,(ctx,w,h)=>{
+        const frame=ctx.createImageData(w,h),rgba=frame.data;
+        const azimuths=Array.from({length:w/2},(_,v)=>[Math.cos(tau*(v+.5)/w),Math.sin(tau*(v+.5)/w)]);
+        for(let t=0;t<h;t++){
+          const b=PI*(t+.5)/h,y0=Math.cos(b),r=Math.sin(b),y=.074+.549*y0;
+          const width=(cat?.586:.608)*(1+.05*y0*y0)*(1+Math.exp(-((y0+.27)**2)/.076)*(cat?.10:.068))*r;
+          let rgb;
+          for(let s=0;s<w;s++){
+            if(s<w/2)rgb=coatAt(-width*azimuths[s][0],y,y0,r*azimuths[s][1]).convertLinearToSRGB();
+            else if(s===w/2)rgb=coatAt(0,y,y0,-1).convertLinearToSRGB();
+            const o=4*(t*w+s);
+            rgba[o]=rgb.r*255;rgba[o+1]=rgb.g*255;rgba[o+2]=rgb.b*255;rgba[o+3]=255
+          }
+        }
+        ctx.putImageData(frame,0,0)
+      })
+    }else shapeFace.setAttribute('color',new T.Float32BufferAttribute(pigments,3));
+    shapeFace.computeVertexNormals();add(shapeFace,facemat,0,0,0,head);
+    const earMat=knit(faceTone,.001),innerMat=paint(bear?0x693421:panda?0x584149:0xda887b);
+    // The iris is a shallow optical dome. A hand-painted radial pattern is baked once per artist.
+    const irisMap=texture(256,256,(ctx,w,h)=>{
+      const hues=cat?['#09242f','#115054','#2eb598','#c1ef99']:rabbit?['#2c152d','#65344b','#d07759','#ffd993']:bear?['#341b28','#824735','#ee9440','#ffe398']:['#191832','#40355a','#946cca','#f6bf93'];
+      const grad=ctx.createLinearGradient(128,16,128,244);
+      for(const [i,t] of [0,.38,.71,1].entries())grad.addColorStop(t,hues[i]);
+      ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);ctx.translate(128,128);
+      for(let i=0;i<156;i++){
+        let t=tau*i/156,u=65+10*Math.cos(i*2.21),v=103+15*Math.cos(i*4.93);
+        ctx.beginPath();ctx.moveTo(u*Math.cos(t),u*Math.sin(t));ctx.lineTo(v*Math.cos(t+.04),v*Math.sin(t+.04));
+        ctx.lineWidth=1.2+.9*Math.sin(i*7.3);ctx.strokeStyle=i%3?'#ffeca538':'#0f153858';ctx.stroke()
+      }
+      const edge=ctx.createRadialGradient(0,0,0,0,0,128);
+      for(const [u,c] of [[0,'#0d0c1b'],[.53,'#0b0a19'],[.608,'#100e20'],[.66,'#14101f33'],[.81,'#14132000'],[.91,'#17142573'],[.965,'#100e21'],[1,'#16111e']])edge.addColorStop(u,c);
+      ctx.fillStyle=edge;ctx.fillRect(-128,-128,256,256);
+      const rim=ctx.createRadialGradient(-31,-56,0,-31,-56,79);rim.addColorStop(0,'#b6e7ff76');rim.addColorStop(1,'#7685cb00');
+      ctx.fillStyle=rim;ctx.fillRect(-128,-128,256,256)
+    });
+    const irisMaterial=new T.MeshStandardMaterial({map:irisMap,emissiveMap:irisMap,emissive:0xffffff,emissiveIntensity:.56,roughness:.42,metalness:0,envMapIntensity:.23});
+    const sclera=new T.MeshStandardMaterial({color:0xffefdd,emissive:0xffeedf,emissiveIntensity:.27,roughness:.44,envMapIntensity:.24});
+    const mainCatch=flat(0xfffdf6),sideCatch=flat(0xbfe7ff),lowerCatch=flat(cat?0xa4ffd6:rabbit?0xffd394:0xffdfab);
+    const irisDome=shape('irisDome',()=>{
+      const g=new T.SphereGeometry(1,40,13,0,tau,0,PI/2);g.rotateX(PI/2);
+      const {position:pos,uv}=g.attributes;
+      for(let i=0;i<pos.count;i++)uv.setXY(i,.5+.5*pos.getX(i),.5+.5*pos.getY(i));return g
+    });
+    const articulated=new Set();
+    for(const k of [-1,1]){
+      const ear=group(0,0,0,head);ear.scale.x=k;
+      if(cat){
+        const contour=[[.226,.423],[.313,.609,.472,.741,.512,.743],[.558,.729,.56,.408,.504,.303],[.345,.327]];
+        softPlate(ear,contour,-.081,.159,.036,earMat);
+        softPlate(ear,[[.302,.471],[.354,.56,.457,.671,.491,.684],[.515,.596,.508,.456,.477,.385]],.117,.009,.011,innerMat);
+        stroke(ear,[[.38,.446,.154],[.454,.499,.146],[.485,.579,.119]],.024,cream);
+        for(let q=0;q<3;q++)stroke(ear,[[.234,-.117-q*.021,.551],[.439,-.118-q*.042,.515],[.708,-.065-q*.115,.365]],.0058,earBrown);
+      }else if(rabbit){
+        const e=group(.225,.432,-.048,ear);e.rotation.z=k>0?-.23:-.11;e.rotation.x=k>0?-.06:.18;
+        const petal=[[0,-.047],[-.11,-.014,-.157,.324,-.119,.557],[-.096,.709,-.037,.807,.04,.79],[.14,.755,.161,.589,.138,.405],[.126,.195,.101,.019,0,-.047]];
+        softPlate(e,petal,-.078,.118,.031,earMat);
+        const inside=softPlate(e,petal,.073,.007,.015,innerMat);inside.scale.set(.61,.832,1);inside.position.y=.049;
+        stroke(e,[[.006,.157,.098],[.07,.448,.102],[.047,.633,.099]],.012,blush);
+        if(k<0){for(const v of [.43,.5]){const cuff=hoop(.11,.012,gold,0,v,0,e);cuff.rotation.x=PI/2;cuff.scale.x=1.3}}
+      }else{
+        const e=group(.483,.406,-.07,ear);e.rotation.y=.38;e.rotation.z=-.15;
+        oval(e,0,0,0,.212,.222,.143,panda?charcoal:earMat);
+        oval(e,0,.012,.077,.143,.141,.079,innerMat);
+        const rim=hoop(.154,.027,panda?inky:earMat,0,0,.099,e);rim.scale.y=1.03;
+        if(bear){
+          const monitor=group(.079,-.087,.138,e);monitor.rotation.z=.37;
+          oval(monitor,0,0,0,.088,.106,.052,enamel);
+          oval(monitor,0,0,.033,.067,.086,.024,smoke);
+          star(monitor,0,.006,.061,.041,piping);
+          line3(e,[[.094,-.092,.121],[.18,-.022,.119],[.187,.05,.024],[.116,.071,-.121],[.075,-.216,-.161],[-.093,-.587,-.22]],.011,inky);
+          hoop(.052,.011,gold,.115,-.174,.091,e)
+        }
+      }
+      {
+        const ex=cat?.231:rabbit?.201:bear?.235:.229;
+        const eyeRoot=group(k*ex,bear?.036:.008,cat?.507:rabbit?.512:bear?.495:.515,eyes);
+        eyeRoot.name=kind+'-eye-'+k;eyeRoot.rotation.y=k*(bear?.32:.372);
+        const rim=group(0,0,0,eyeRoot);rim.scale.x=k;
+        const irisRoot=group(0,0,0,eyeRoot);irisRoot.name=kind+'-iris-'+k;
+        const brow=group(k*ex,bear?.277:cat?.248:rabbit?.245:.257,cat?.469:rabbit?.477:bear?.463:.48,head);
+        brow.name=kind+'-brow-'+k;brow.rotation.y=k*.37;brow.scale.x=k;
+        articulated.add(eyeRoot);articulated.add(irisRoot);articulated.add(brow);
+        const orbScale=bear?.89:1;
+        rim.scale.multiplyScalar(orbScale);
+        oval(rim,0,0,-.003,.116,.125,.038,ebony);
+        oval(rim,0,-.004,.002,.114,.119,.038,sclera);
+        const lensGroup=group(-k*.009,-.001,bear?.038:.04,irisRoot);lensGroup.scale.setScalar(orbScale);
+        const disk=add(irisDome,irisMaterial,0,0,0,lensGroup);disk.scale.set(.084,.099,.019);
+        oval(lensGroup,-.028,.041,.017,.020,.022,.004,mainCatch);
+        oval(lensGroup,.001,.060,.016,.008,.008,.003,sideCatch);
+        oval(lensGroup,.032,-.039,.017,.010,.009,.003,lowerCatch);
+        stroke(rim,[[-.117,.002,.016],[-.079,.083,.025],[-.005,.118,.022],[.072,.095,.023],[.112,.044,.019],[.136,.059,.013]],.017,ebony,.91);
+        stroke(rim,[[-.092,-.069,.014],[-.032,-.117,.013],[.048,-.110,.014],[.091,-.080,.021]],.006,earBrown,.9);
+        if(cat||rabbit)stroke(rim,[[.077,.08,.026],[.112,.084,.022],[.138,.101,.013]],.009,ebony,.87);
+        stroke(brow,[[-.114,cat?-.003:.008,.006],[-.039,.032,.012],[.04,.029,.01],[.108,-.004,-.008]],bear?.029:.021,panda||bear?charcoal:earBrown,.82)
+      }
+    }
+    const snout=paint(bear?0xf0b478:0xffebd0);
+    for(const k of [-1,1]){
+      oval(head,k*.077,-.122,.566,.126,.091,.067,snout).rotation.z=k*.092;
+      if(cat||bear)for(const d of [[.112,-.098],[.155,-.120],[.115,-.142]])oval(head,k*d[0],d[1],d[0]>.14?.617:.631,.007,.007,.004,earBrown);
+    }
+    const mouth=group(0,-.185,.62,head);
+    const lips=softPlate(mouth,[[-.104,.016],[-.059,-.002,.047,.002,.104,.018],[.082,-.089,-.066,-.089,-.104,.016]],0,.005,.005,velvet);
+    const tongue=softPlate(mouth,[[-.063,-.039],[-.037,-.018,.031,-.021,.058,-.038],[.036,-.068,-.038,-.066,-.063,-.039]],.011,.002,.001,pink);
+    if(bear)softPlate(mouth,[[-.074,.009],[0,.001,.074,.009],[.066,-.007],[-.067,-.007]],.012,.002,.001,cream);
+    else mouth.scale.x=.8;
+    const nose=group(0,-.065,.619,head);
+    softPlate(nose,[[-.069,.015],[-.06,.047,.06,.047,.069,.015],[.064,-.017,.022,-.04,0,-.044],[-.022,-.04,-.064,-.017,-.069,.015]],0,.028,.011,cat||rabbit?gum:ebony);
+    oval(nose,-.021,.023,.039,.023,.006,.004,bear?paint(0xa88973):blush);
+    line3(head,[[0,-.098,.635],[0,-.135,.639],[0,-.168,.634]],.0065,earBrown);
+    if(bear){
+      // Short swept quiff. The larger locks set the silhouette, the finer ridges catch rim light.
+      const hair=new T.MeshStandardMaterial({color:0x171520,roughness:.43,metalness:.07,envMapIntensity:1.1});
+      const hairBack=paint(0x211c25,.17),edgeHair=paint(0x392f3c,.25);
+      oval(head,0,.446,-.071,.574,.269,.46,hair);
+      for(let i=0;i<11;i++){
+        const u=(i-5)/5,a=u*.478,h=.723-.269*u*u+.021*Math.cos(i*4.1),end=.314+.039*Math.sin(2.1*i)-.041*u*u;
+        const x=a-.062+.017*Math.sin(i*3),z=.486-.26*u*u;
+        const lock=[[a*.86-.055,.452,-.255],[a*.98-.036,h-.068,.053],[a+.057,h,.228-.079*u*u],[a+.088,h-.104,z-.07],[x+.053,end+.098,z],[x,end,z+.04]];
+        stroke(head,lock,.103-.022*Math.abs(u),i%3===0?hairBack:hair,.76,.09);
+        stroke(head,[[a-.023,h-.04,.025],[a+.031,h+.067,.206-.087*u*u],[a+.093,h-.047,z-.036],[x+.064,end+.12,z+.035],[x+.004,end+.007,z+.05]],.011,edgeHair,.62)
+      }
+      for(const k of [-1,1]){
+        for(let i=0;i<3;i++){
+          const z=.34-.095*i;
+          stroke(head,[[k*.37,.485,z-.14],[k*.494,.463,z],[k*.535,.314,z-.024],[k*(.54+.02*i),.15-i*.034,z-.081]],.077,hair,.77)
+        }
+      }
+      const smoked=new T.MeshStandardMaterial({color:0x211e3d,metalness:.38,roughness:.24,envMapIntensity:.84,transparent:true,opacity:.56,depthWrite:false});
+      const reflection=paint(0x747584,.44);
+      for(const k of [-1,1]){
+        const frame=group(0,.123,.608,head);frame.scale.x=k;frame.rotation.y=k*.192;frame.rotation.z=k*.033;
+        const bezel=[[.037,.109],[.104,.145,.393,.138,.464,.104],[.485,.097,.478,.056],[.453,-.059,.418,-.118,.373,-.134],[.311,-.154,.15,-.154,.111,-.125],[.065,-.096,.036,.031,.037,.109]];
+        softPlate(frame,bezel,-.026,.027,.008,enamel,[.893,.835,.026]);
+        const glass=softPlate(frame,bezel,.002,.004,.002,smoked);glass.scale.set(.913,.858,1);glass.position.x=.021;
+        stroke(frame,[[.087,.092,.029],[.234,.104,.03],[.438,.073,.028]],.0055,reflection);
+        stroke(frame,[[.288,-.086,.017],[.355,-.057,.017],[.423,-.002,.017]],.005,reflection,.6);
+        line3(frame,[[.459,.054,-.017],[.502,.055,-.086],[.533,.056,-.291],[.552,.008,-.491]],.024,enamel);
+        for(let j=0;j<2;j++)oval(frame,.439-j*.025,.081,.022,.008,.008,.007,bronze)
+      }
+      line3(head,[[-.081,.173,.576],[0,.19,.613],[.081,.173,.576]],.024,enamel);
+      line3(head,[[-.062,.135,.581],[0,.15,.596],[.062,.135,.581]],.008,bronze)
+    }else if(cat||rabbit){
+      for(const k of [-1,1]){
+        const radio=group(k*(cat?.599:.55),.104,0,head);
+        radio.rotation.z=-k*PI/2;radio.rotation.x=.11;
+        cyl(.224,.121,trimBlack,0,.018,0,radio,36);
+        cyl(.206,.072,cat?bronze:steel,0,.09,0,radio,36);
+        cyl(.186,.064,charcoal,0,.132,0,radio,36);
+        const hoop1=hoop(.154,.006,gold,0,.167,0,radio);hoop1.rotation.x=PI/2;
+        for(let j=-2;j<=2;j++)box(.018,.007,.147-.04*Math.abs(j),cream,j*.035,.168,0,radio);
+        line3(radio,[[-.064,.163,0],[-.201,.16,.01],[-.259,.062,.021],[-.29,.011,.028]],.014,steel)
+      }
+      const arch=add(shape('headset',()=>new T.TorusGeometry(.619,.039,8,38,PI)),inky,0,.104,0,head);arch.scale.y=rabbit?.936:.888;
+      if(rabbit)arch.scale.x=.935;
+      arch.position.z=-.09;
+      for(let i=0;i<3;i++)stroke(head,[[.095+i*.079,.46,.163],[.065+i*.082,.589,.164],[-.04+i*.061,.53,.321],[-.133+i*.055,.432-i*.04,.429]],.062,earMat,.57)
+    }else{
+      const beret=group(0,.499,-.035,head);beret.rotation.z=-.153;
+      const crown=knit(0x233649),binding=knit(0x192532);
+      oval(beret,.053,.032,-.037,.556,.229,.492,crown);
+      const trimRing=hoop(.49,.055,binding,0,-.011,.012,beret);trimRing.rotation.x=PI/2;trimRing.scale.y=.92;
+      for(let k of [-1,1])line3(beret,[[0,.266,-.012],[.184*k,.241,.155],[.297*k,.168,.287],[.346*k,.061,.316]],.007,smoke);
+      oval(beret,.025,.256,-.035,.053,.029,.048,binding);
+      star(beret,.246,.037,.444,.058,bronze)
+    }
+    // Combine only parts fixed in the same local frame, retaining blinks and lip sync.
+    for(const rigidFrame of [head,eyes,mouth]){
+      rigidFrame.updateWorldMatrix(true,true);
+      const inv=rigidFrame.matrixWorld.clone().invert(),sets=new Map();
+      rigidFrame.traverse(piece=>{
+        if(!piece.isMesh||piece.material.vertexColors)return;
+        for(let n=piece.parent;n!==rigidFrame;n=n.parent)if(n===eyes||n===mouth||articulated.has(n))return;
+        if(!sets.has(piece.material))sets.set(piece.material,[]);
+        sets.get(piece.material).push(piece)
+      });
+      for(const [mat,pieces] of sets){
+        if(pieces.length<2)continue;
+        const p=[],n=[],uv=[],idx=[];
+        for(const piece of pieces){
+          const m=new T.Matrix4().multiplyMatrices(inv,piece.matrixWorld);
+          const part=piece.geometry.clone().applyMatrix4(m),base=p.length/3,atts=part.attributes;
+          for(const [to,from] of [[p,atts.position],[n,atts.normal],[uv,atts.uv]])for(const v of from.array)to.push(v);
+          const flipped=m.determinant()<0;
+          for(let i=0;i<(part.index?.count||atts.position.count);i+=3){
+            for(const q of flipped?[0,2,1]:[0,1,2])idx.push(base+(part.index?part.index.getX(i+q):i+q))
+          }
+          piece.removeFromParent();part.dispose()
+        }
+        const merged=new T.BufferGeometry();
+        for(const [key,arr,d] of [['position',p,3],['normal',n,3],['uv',uv,2]])merged.setAttribute(key,new T.Float32BufferAttribute(arr,d));
+        merged.setIndex(idx);add(merged,mat,0,0,0,rigidFrame)
+      }
+    }
+
+
+

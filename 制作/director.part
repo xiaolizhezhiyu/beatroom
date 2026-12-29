@@ -1,0 +1,53 @@
+// Every item is a new shot, measured in local seconds. The preceding camera
+// holds to that exact cue. No second scheduler can slip in between two takes.
+const cameraScript=[
+  [[0,-1],[3.30,1],[7.67,0,'detail'],[11.32,2,'travel'],[16.03,2,'close'],[21.33,2,'portrait'],[26.08,-1],
+   [29.35,1,'detail'],[32.31,2,'travel'],[36.90,2,'close'],[40.02,3],[43.11,-1],[45.51,2,'duet'],
+   [49.51,2,'close'],[53.59,2,'portrait'],[56.53,0,'detail'],[59.72,2,'portrait'],[64.15,-1],
+   [67.31,2,'travel'],[71.42,1],[75.41,-1],[79.34,2,'travel'],[83.16,2,'duet'],[87.31,2,'close'],
+   [92.53,4,'detail'],[96.53,-1],[100.05,2,'travel'],[105.25,2,'duet'],[111.76,2,'close'],[115.41,-1],
+   [119.51,0],[122.86,2,'close'],[126.43,2,'travel'],[130.40,1,'detail'],[134.04,-1],[137.93,2,'duet'],
+   [143.32,2,'travel'],[147.32,2,'portrait'],[151.28,-1]],
+  [[0,-1],[3.45,3,'portrait'],[7.43,3,'detail'],[11.01,2,'portrait'],[16.74,2,'travel'],[21.45,-1],
+   [25.05,2,'close'],[29.64,2,'portrait'],[34.36,2,'travel'],[38.71,4,'portrait'],[41.61,4,'detail'],[45.53,2,'travel'],
+   [49.28,1,'detail'],[52.35,2,'close'],[57.21,2,'portrait'],[62.52,3],[66.21,-1],[69.79,2,'travel'],
+   [74.41,3,'detail'],[79.72,2,'travel'],[85.80,2,'portrait'],[90.72,3,'detail'],[94.57,2,'close'],
+   [98.43,1],[101.70,2,'portrait'],[107.45,2,'travel'],[113.74,-1],[117.26,2,'close'],[122.42,2,'travel'],[127.89,-1]],
+  [[0,-1],[1.21,4,'detail'],[4.74,2,'portrait'],[8.63,2,'travel'],[12.65,3,'detail'],[16.96,2,'portrait'],
+   [20.10,-1],[23.10,2,'travel'],[28.34,2,'close'],[32.15,2,'duet'],[36.63,2,'travel'],
+   [40.50,2,'close'],[45.77,-1],[48.78,4,'detail'],[52.13,2,'travel'],[57.96,2,'duet'],[63.47,-1],
+   [67.71,3,'detail'],[71.21,2,'travel'],[76.04,0],[80.16,2,'duet'],[84.78,2,'close'],[89.42,-1],
+   [93.12,3,'detail'],[97.86,2,'travel'],[102.88,2,'portrait'],[107.72,2,'duet'],[113.16,2,'travel'],
+   [118.61,2,'close'],[123.15,1,'detail'],[127.28,2,'travel'],[132.54,2,'portrait'],[136.44,3,'portrait'],[141.63,-1]]
+];
+function planShow(){
+  const f=track().start;
+  const parts=typeof BAND_SCORE==='undefined'?null:[BAND_SCORE.bass,BAND_SCORE.drums,null,BAND_SCORE.keys,BAND_SCORE.guitar];
+  const script=cameraScript[index],cuts=[];
+  for(let n=0;n<script.length;n++){
+    let [t,lane,mode='portrait']=script[n];
+    const until=script[n+1]?.[0]??lengthSec();
+    if(t>=lengthSec())break;
+    // Silence on the chosen instrument is part of the performance. Use a
+    // wider view of the band or a sounding instrument during those passages.
+    if(parts&&parts[lane]?.length){
+      const playing=k=>parts[k]?.some(e=>e[0]>=f+t+.22&&e[0]<f+until-.08);
+      if(!playing(lane)){
+        const alternate=[3,4,0,1].find(k=>playing(k)&&k!==cuts.at(-1)?.lane&&k!==script[n+1]?.[1]);
+        lane=alternate??-1;mode='portrait'
+      }
+    }
+    const prev=cuts.at(-1);
+    if(prev&&prev.lane===lane&&(lane<0||prev.mode===mode))continue;
+    cuts.push({t,lane,mode});
+  }
+  watchCuts=cuts
+}
+function watchCamera(t){
+  if(view!==-2)return view<0?null:{lane:view,mode:'portrait',strength:1,speed:6.5};
+  let q=watchCuts.length-1;
+  while(q>0&&watchCuts[q].t>t+.32)q--;
+  const cut=watchCuts[q];
+  if(!cut||cut.lane<0)return null;
+  return {lane:cut.lane,mode:cut.mode,strength:1,speed:index===0&&cut.t===7.67?2.42:3.12}
+}

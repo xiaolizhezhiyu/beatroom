@@ -1,0 +1,100 @@
+
+  const piano=group(3.43-.76*Math.sin(.32),.89,-.32+.76*Math.cos(.32),band);
+  piano.rotation.y=-.32;
+  {
+    // The pianist faces +Z. Bass notes are at the player's left, audience right.
+    const lacquer=paint(0x822820,.32),walnut=paint(0x80432a,.21);
+    const graphite=paint(0x252528,.43),keys=paint(0xf4eee0,.15);
+    const rail=paint(0x38383b,.62),brass=paint(0xb19c71,.65);
+    const lampGreen=flat(0x9adbd0),lampRed=flat(0xfc4a1b);
+    const maker=texture(768,80,(c,w,h)=>{
+      c.fillStyle='#211e20';c.fillRect(0,0,w,h);
+      c.fillStyle='#d0b796';c.font='italic bold 47px Georgia, serif';
+      c.textBaseline='middle';c.fillText('Stage',21,42);
+      c.fillStyle='#d6cbb9';c.font='bold 28px Arial';c.fillText('61',155,42);
+      for(let k=0;k<39;k++)c.fillRect(246+k*13,21,5,38);
+    });
+    // Shaped walnut end cheeks with a lowered lip at the playing edge.
+    const cheek=new T.Shape();
+    cheek.moveTo(-.322,-.07);
+    cheek.lineTo(-.322,.046);
+    cheek.quadraticCurveTo(-.322,.085,-.287,.085);
+    cheek.lineTo(-.026,.085);
+    cheek.bezierCurveTo(.037,.085,.024,.146,.084,.146);
+    cheek.lineTo(.297,.146);
+    cheek.quadraticCurveTo(.33,.146,.33,.111);
+    cheek.lineTo(.33,-.074);
+    cheek.quadraticCurveTo(.33,-.10,.303,-.10);
+    cheek.lineTo(-.295,-.10);
+    cheek.quadraticCurveTo(-.322,-.10,-.322,-.07);
+    const cheekGeo=new T.ExtrudeGeometry(cheek,{depth:.061,bevelEnabled:true,bevelThickness:.007,bevelSize:.007,bevelSegments:3,curveSegments:5});
+    box(2.53,.127,.647,graphite,0,-.041,0,piano);
+    box(2.52,.164,.285,lacquer,0,.046,.181,piano);
+    box(2.53,.023,.31,graphite,0,.13,.178,piano);
+    box(2.54,.016,.012,brass,0,.102,.331,piano);
+    box(2.54,.012,.012,rail,0,-.071,.329,piano);
+    box(2.50,.019,.021,inky,0,.019,-.311,piano);
+    box(2.3,.013,.022,wine,0,.082,.019,piano);
+    for(const sign of [-1,1]){
+      const side=add(cheekGeo,walnut,sign*1.294+.0305,0,0,piano);
+      side.rotation.y=-PI/2;
+      for(const z of [-.23,.234])cyl(.010,.009,brass,sign*1.335,-.018,z,piano,10).rotation.z=PI/2;
+      box(.115,.073,.343,inky,sign*1.202,.048,-.132,piano);
+    }
+    const spacing=2.276/36;
+    for(let key=0;key<36;key++){
+      const x=(17.5-key)*spacing;
+      box(spacing-.0026,.055,.316,keys,x,.0505,-.142,piano);
+      if(key===35||key%7===2||key%7===6)continue;
+      const offset=[.004,-.004,0,.005,0,-.005,0][key%7];
+      box(.036,.037,.191,black,x-spacing/2+offset,.094,-.078,piano);
+    }
+    // Controls are on the far side of the keys, facing the player.
+    for(let j=0;j<8;j++){
+      const x=.55+j*.082;
+      box(.017,.007,.165,black,x,.144,.184,piano);
+      box(.058,.025,.049,j===7?red:steel,x,.161,.14+.027*((j*5)%4),piano);
+      box(.046,.004,.006,inky,x,.175,.14+.027*((j*5)%4),piano);
+    }
+    for(let j=0;j<6;j++){
+      const x=-1.13+j*.1;
+      cyl(.035,.044,black,x,.164,.192,piano,14);
+      cyl(.029,.006,steel,x,.189,.192,piano,14);
+      box(.006,.004,.024,inky,x,.194,.182,piano).rotation.y=(j-3)*.38;
+    }
+    box(.395,.014,.156,black,0,.15,.18,piano);
+    box(.304,.005,.095,lampGreen,0,.16,.18,piano);
+    for(let j=0;j<8;j++)box(.018,.005,.043,blue,-.11+.031*j,.164,.18,piano);
+    for(const side of [-1,1])for(let j=0;j<4;j++)for(let row=0;row<2;row++){
+      box(.053,.025,.054,row===1&&j===2?lampRed:graphite,side*(.261+j*.072),.153,.133+row*.091,piano);
+    }
+    box(.77,.084,.009,new T.MeshStandardMaterial({map:maker,roughness:.43}),.63,.022,.329,piano);
+    for(const x of [-1.1,-.92,-.79,-.63]){
+      cyl(.032,.023,steel,x,.01,.335,piano,16).rotation.x=PI/2;
+      cyl(.016,.026,black,x,.01,.338,piano,16).rotation.x=PI/2;
+    }
+    // Rubber end caps, two crossing tubes at different depths and a shared pivot.
+    const bottom=-.795,top=-.145;
+    for(const side of [-1,1]){
+      const z=side*.034;
+      rod([side*.738,bottom,z],[-side*.738,top,z],.034,rail,piano);
+      for(const h of [top,bottom]){
+        const x=side*.738, reach=h===top?.277:.365;
+        rod([x,h,-reach],[x,h,reach],.031,graphite,piano);
+        for(const s of [-1,1])rod([x,h,s*(reach-.088)],[x,h,s*reach],.041,black,piano);
+      }
+    }
+    cyl(.098,.136,black,0,(top+bottom)/2,0,piano,20).rotation.x=PI/2;
+    cyl(.059,.152,steel,0,(top+bottom)/2,0,piano,12).rotation.x=PI/2;
+    cyl(.022,.163,graphite,0,(top+bottom)/2,0,piano,6).rotation.x=PI/2;
+    const power=new T.CatmullRomCurve3([
+      [-1.10,.01,.402],[-1.12,-.006,.478],[-1.17,-.277,.50],
+      [-1.16,-.79,.49],[-1.47,-.831,.37],[-1.56,-.831,-.064],[-1.01,-.831,-.593],
+      [-.65,-.831,-.51],[-.48,-.831,-.385]
+    ].map(p=>new T.Vector3(...p)));
+    rod([-1.10,.01,.33],[-1.10,.01,.429],.027,black,piano);
+    add(new T.TubeGeometry(power,54,.009,6,false),inky,0,0,0,piano);
+    box(.148,.045,.284,graphite,-.48,-.823,-.505,piano);
+    box(.096,.025,.196,steel,-.48,-.789,-.525,piano).rotation.x=-.07;
+    for(const hand of figures[3].hands)hand.rotation.x=-.51;
+  }

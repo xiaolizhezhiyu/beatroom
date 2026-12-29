@@ -1,0 +1,108 @@
+[
+  {
+    "room": 0,
+    "hits": {
+      "hat": 286,
+      "snare": 165,
+      "tom": 70,
+      "crash": 18,
+      "ride": 9
+    },
+    "picked": {
+      "disc-2": 286,
+      "snare": 165,
+      "floor-tom": 2,
+      "disc-1": 15,
+      "mid-tom": 42,
+      "high-tom": 26,
+      "disc-0": 12
+    },
+    "missed": {},
+    "wristStretch": [
+      0.419,
+      0.419
+    ],
+    "error": 8.673617379884035e-16,
+    "footError": 5.551115123125783e-17,
+    "seeking": 0,
+    "snap": 0.00234,
+    "speed": 8.18855,
+    "crossings": 0,
+    "headClear": 0.02416,
+    "collisions": {},
+    "samples": 36730,
+    "kicks": 148,
+    "played": 548,
+    "hands": 548
+  },
+  {
+    "room": 1,
+    "hits": {
+      "tom": 17,
+      "hat": 128,
+      "snare": 47,
+      "crash": 8,
+      "ride": 4
+    },
+    "picked": {
+      "high-tom": 10,
+      "mid-tom": 7,
+      "disc-2": 128,
+      "snare": 47,
+      "disc-0": 6,
+      "disc-1": 6
+    },
+    "missed": {},
+    "wristStretch": [
+      0.419,
+      0.419
+    ],
+    "error": 7.528699885739343e-16,
+    "footError": 5.551115123125783e-17,
+    "seeking": 0,
+    "snap": 0.00235,
+    "speed": 5.67822,
+    "crossings": 0,
+    "headClear": 0.02795,
+    "collisions": {},
+    "samples": 18721,
+    "kicks": 78,
+    "played": 204,
+    "hands": 204
+  },
+  {
+    "room": 2,
+    "hits": {
+      "hat": 173,
+      "tom": 22,
+      "crash": 9,
+      "ride": 14,
+      "snare": 95
+    },
+    "picked": {
+      "disc-2": 173,
+      "mid-tom": 10,
+      "disc-0": 7,
+      "disc-1": 16,
+      "snare": 95,
+      "high-tom": 12
+    },
+    "missed": {},
+    "wristStretch": [
+      0.419,
+      0.419
+    ],
+    "error": 7.806255641895632e-16,
+    "footError": 5.551115123125783e-17,
+    "seeking": 0,
+    "snap": 0.00235,
+    "speed": 7.78125,
+    "crossings": 0,
+    "headClear": 0.0295,
+    "collisions": {},
+    "samples": 28930,
+    "kicks": 85,
+    "played": 313,
+    "hands": 313
+  }
+]

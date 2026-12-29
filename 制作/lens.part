@@ -1,0 +1,121 @@
+      const onWalk=poses[0],catMark=poses[1],elapsed=Math.min(.14,Math.max(0,t-shotTime));shotTime=t;
+      const aspect=camera.aspect;
+      const roomWidth=Math.min(.803,aspect*(aspect<.86?.84:.62));
+      const depth=14.6/roomWidth/(2*Math.tan(43*PI/360));
+      const target=relay?Math.max(10.82,2.16+12.48/aspect):Math.max(11.45,1.85+11.9/aspect);
+      const dolly=1/lerp(1/depth,1/target,zoom);
+      // Resolve the room palette on the actual carousel, including around the 3 -> 1 seam.
+      const roomA=((Math.floor(scroll)%3)+3)%3,roomB=(roomA+1)%3;
+      const mixRoom=scroll-Math.floor(scroll),palette=(destination,swatches)=>{
+        destination.setHex(swatches[roomA]).lerp(fadeColor.setHex(swatches[roomB]),mixRoom)
+      };
+      palette(colored.color,[0xc4adff,0x76caff,0xffc787]);
+      colored.intensity=1.18+zoom*lerp([1.03,.94,.67][roomA],[1.03,.94,.67][roomB],mixRoom);
+      overhead.intensity=.97-.23*zoom;
+      key.intensity=2.03-.31*zoom;
+      palette(key.color,[0xffeadd,0xe7eeff,0xffebcf]);
+      palette(overhead.color,[0xffe1de,0xc1dbff,0xfce0cf]);
+      confetti.visible=energy>0 && zoom>.95;
+      if(confetti.visible){
+        confetti.material.opacity=Math.min(.76,energy);confetti.material.color.copy(colored.color).lerp(fadeColor.setHex(0xffefa3),.53);
+        for(let i=0;i<sparks.length/3;i++){
+          sparks[3*i]=Math.sin(i*16.982)*6.8+.35*Math.cos(i+moment*2);
+          sparks[3*i+1]=4-((moment*(1.4+i%7*.16)+i*3.978)%8);
+          sparks[3*i+2]=(i%9)*.43-.4;
+        }
+        stream.attributes.position.needsUpdate=true;
+      }
+      // All camera marks are fixed to the same tilted floor as the performers.
+      // A critically damped blend of the positions AND the sightlines allows a
+      // drummer to stay visible without ever disabling the downstage singer.
+      const wrap=x=>Math.max(0,Math.min(1,x)),curve=x=>{x=wrap(x);return x*x*(3-2*x)};
+      const bow=onWalk.gesture==='bow'?onWalk.strength:0;
+      const sx=onWalk.x,sz=onWalk.z,sy=.394*onWalk.sit+.303*bow;
+      const bx=catMark.x,bz=catMark.z;
+      const orbit=.135*Math.sin(moment*.55)+.07*Math.sin(moment*.29);
+      const yFacing=Math.sin(onWalk.yaw),headX=sx+.144*yFacing,headZ=sz+.11+.31*bow+.14*onWalk.sit;
+      const drift=Math.sin(moment*.43)*.09;
+      const bisect=.5*(sx+bx),bisectZ=.5*(sz+bz);
+      const stroll=onWalk.walk;
+      const ax=bx+.16,bassAim=bx+.30;
+      const bassTurn=curve((catMark.yaw-.28)/.62);
+      const keyboardAvoid=curve((sx-.97)/.8);
+      const bassAvoid=curve((-sx-1.15)/.76);
+      const guestOrigin=portraits[index].actors[4]?.a.position;
+      const gx=guestOrigin?.x??[2.12,2.27,2.27][index],gy=index?1.045:.978,gz=guestOrigin?.z??[-2.49,-2.06,-3.19][index];
+      const guitarPoint=(x,y,z)=>[gx+.98*(.98384*x-.17903*z),gy+.98*y,gz+.98*(.17903*x+.98384*z)];
+      const guitarShade=curve((sx-.38)/.91)*curve((1.97-sz)/.71);
+      const views=[
+        [0,'portrait',[bx+.64-.92*bassAvoid+.34*bassTurn+orbit,1.95+drift,bz+4.21],[ax,1.47,bz+.32],2.78],
+        [0,'detail',[bx+.66-.34*bassAvoid+orbit*.46,1.41+drift*.56,bz+2.54],[bassAim,1.12,bz+.536],2.42],
+        [1,'portrait',[-2.09+.45*orbit,3.52+drift,1.24],[-1.15,2.64,-2.12],2.92],
+        [1,'detail',[-1.92+.18*orbit,4.57+.25*drift,-1.25],[-1.21,2.06,-2.00],3.16],
+        [2,'portrait',[headX+1.14*yFacing+orbit,2.42-sy+drift,headZ+4.43+.14*stroll],[headX,1.94-sy,headZ+.19],2.43],
+        [2,'close',[headX+1.45*yFacing+orbit,2.52-sy+drift,headZ+3.45-.18*yFacing*yFacing],[headX,2.37-sy,headZ+.27],2.22],
+        [2,'travel',[sx-1.08+.71*yFacing+orbit,1.74-.60*sy+drift,sz+5.57],[headX+.16,1.59-.65*sy,headZ+.07],3.09],
+        [2,'duet',[bisect-.74+orbit,2.12+drift,bisectZ+5.11],[bisect-.04,1.93-.60*sy,bisectZ+.19],Math.max(3.89,Math.abs(sx-bx)+2.16)],
+        [3,'portrait',[3.09+1.04*keyboardAvoid+orbit,2.01+drift,3.59],[3.33,1.49,.05],2.75],
+        [3,'detail',[3.43+.36*orbit,1.93+.30*drift,1.46],[3.555,1.06,.285],2.12],
+        [4,'portrait',guitarPoint(.23+.14*guitarShade+orbit,1.17+.31*guitarShade+drift,3.58-.08*guitarShade),guitarPoint(.126,.707,.34),2.52],
+        [4,'detail',guitarPoint((index===2?.49:.21)+.32*orbit,(index?.78:.55)+.12*guitarShade,2.38),guitarPoint(.145,.135,.485),2.25]
+      ];
+      const frameRate=shot?.speed??(watching?3.12:6.1);
+      const k=1-Math.exp(-elapsed*frameRate),goalMode=shot?.mode||'portrait';
+      look.fill(0);
+      let px=0,py=0,pz=0,cx=0,cy=0,cz=0,near=0;
+      for(let j=0;j<views.length;j++){
+        const [lane,kind,from,to,minWidth]=views[j];
+        const desired=shot?.lane===lane&&goalMode===kind?shot.strength:0;
+        // Each shot owns its weight until the lens has finished leaving that shot.
+        // This also preserves continuous velocity if the viewer taps another musician midway.
+        const a=shotGain[j],b=shotTravel[j];
+        shotGain[j]=lerp(a,desired,k);
+        shotTravel[j]=lerp(b,desired,k)+(a-desired)*frameRate*elapsed*(1-k);
+        const raw=Math.max(0,shotTravel[j]);
+        look[lane]+=raw;
+        const w=raw*zoom;
+        if(w<=1e-6)continue;
+        const d=Math.hypot(from[0]-to[0],from[1]-to[1],from[2]-to[2]);
+        // Tall screens keep the whole instrument and both hands.
+        const portraitPull=Math.max(1,minWidth/(Math.max(.26,aspect)*.784*d));
+        const pull=portraitPull*(shot?.menu&&lane===2?1.03:1);
+        const at=anchor(...to),lens=anchor(...from.map((v,i)=>lerp(to[i],v,pull)));
+        px+=at[0]*w;py+=at[1]*w;pz+=at[2]*w;
+        cx+=lens[0]*w;cy+=lens[1]*w;cz+=lens[2]*w;near+=w
+      }
+      // Rise and pull out while crossing a foreground silhouette. The dolly
+      // stays outside the players even on an abrupt manual left-to-right change.
+      const arc=2*Math.max(0,near*near-zoom*zoom*look.reduce((sum,w)=>sum+w*w,0));
+      const occupied=wrap(near);
+      const wide=1-occupied;
+      const tracking=watching&&showing?wide*zoom:0;
+      const wideSweep=tracking*(.21*Math.sin(moment*.27)+.10*Math.sin(moment*.13));
+      camera.position.set(cx+wideSweep,cy+.58*arc+.17*tracking,cz+wide*dolly+arc*1.05);
+      // The guitar sits upstage of a seated vocalist. Boom the camera over
+      // the near shoulder during the travel, then settle in front of the strings.
+      // Distances are measured in the horizontal sightline, in the tilted world frame.
+      const aimX=px+.19*wideSweep,aimY=py+.02*tracking;
+      const gWeight=look[4]*zoom;
+      if(gWeight>.001){
+        const face=anchor(sx+.075*yFacing,2.575-.414*onWalk.sit-.223*bow,headZ+.18+.17*bow);
+        const C=camera.position,dx=C.x-aimX,dz=C.z-pz;
+        const along=wrap(((face[0]-aimX)*dx+(face[2]-pz)*dz)/Math.max(.01,dx*dx+dz*dz));
+        const sideDist=Math.hypot(aimX+along*dx-face[0],pz+along*dz-face[2]);
+        const guard=curve((2.28-sideDist)/1.27)*curve((gWeight-.58)/.35);
+        const arch=6.75*gWeight*gWeight*(1-gWeight)*curve((4.33-Math.abs(sx-gx))/2.62);
+        const deficit=face[1]+1.41-(aimY+along*(C.y-aimY));
+        const clearance=.5*(deficit+Math.sqrt(deficit*deficit+.04));
+        const rise=guard*Math.min(3.35,clearance/Math.max(.46,along));
+        const sweep=2.38*arch;
+        C.y+=.5*(sweep+rise+Math.hypot(sweep-rise,.02))-.01
+      }
+      camera.lookAt(aimX,aimY,pz);
+      // The soft key follows the singer; the band is lit by a continuous side wash.
+      // Camera changes, key presses, hi-hats and kick transients never reset exposure.
+      const followKey=anchor(sx,2.04-.37*onWalk.sit,sz);
+      pin.position.set(followKey[0]-.83,followKey[1]+1.47,followKey[2]+1.65);
+      pin.intensity=2.04*zoom;
+      const edgeKey=anchor(sx,2.31-.24*onWalk.sit,sz);
+      backlight.position.set(edgeKey[0]+.78,edgeKey[1]+1.36,edgeKey[2]-1.64);
+      palette(backlight.color,[0xbac3ff,0x78caff,0xffc691]);
+      backlight.intensity=(9.78+.51*Math.sin(moment*.58))*zoom;

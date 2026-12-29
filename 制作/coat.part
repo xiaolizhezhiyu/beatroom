@@ -1,0 +1,189 @@
+    {
+      // Tailor panels to the same rings as the body. Y and Z are in the chest joint's local frame.
+      const outfit=group(0,0,0,torso);
+      const cut=bear?[
+        [-.225,.412,.289],[-.211,.446,.313],[-.164,.448,.315],[-.077,.436,.310],
+        [.045,.424,.315],[.165,.427,.326],[.312,.457,.331],[.422,.483,.313],
+        [.464,.473,.291],[.502,.394,.26],[.553,.247,.216],[.593,.195,.169]
+      ]:[
+        [-.196,.361,.27],[-.176,.409,.282],[-.118,.409,.287],[-.086,.427,.304],
+        [.03,.436,.312],[.18,.438,.32],[.309,.435,.313],[.42,.462,.30],
+        [.47,.45,.271],[.515,.357,.251],[.558,.225,.194],[.588,.183,.163]
+      ];
+      const expo=bear?2.72:2.42;
+      const satin=paint(bear?0x363747:cat?0x264f57:rabbit?0x3c2832:0x802c32,.26);
+      const thread=paint(bear?0x5f5e66:cat?0xbb946b:rabbit?0x956768:0xdba373);
+      const nickel=paint(0xe9e4d8,.57),creamCotton=knit(0xf0ddbc);
+      const shade=paint(bear?0x10111a:cat?0x122d32:rabbit?0x311721:0x561b25);
+      function radii(y){
+        let i=1;
+        while(i<cut.length-1&&y>cut[i][0])i++;
+        const a=cut[i-1],b=cut[i],f=Math.min(1,Math.max(0,(y-a[0])/(b[0]-a[0])));
+        return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]
+      }
+      function fold(x,y){
+        const a=Math.abs(x),v=.005*Math.sin(a*39+y*3.2)+.0035*Math.sin(58*x+y*11);
+        return v*(.7+.3*Math.sin(y*12))+.012*Math.exp(-((y+.055-.07*Math.sin(11*x))**2)/.00165)*Math.min(1,a*4)
+      }
+      function spot(x,y,d=0){
+        const [w,l]=radii(y);
+        const z=l*Math.pow(Math.max(0,1-Math.pow(Math.abs(x)/w,expo)),1/expo);
+        return new T.Vector3(x,y,z+fold(x,y)+d)
+      }
+      function sheet(mat,nx,ny,make){
+        const v=[],uv=[],indices=[];
+        for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+          const p=make(i/nx,j/ny);
+          v.push(p.x,p.y,p.z);uv.push(i/nx,j/ny);
+          if(i&&j){const d=j*(nx+1)+i,c=d-1,b=d-nx-1,a=b-1;indices.push(a,b,c,c,b,d)}
+        }
+        const geo=new T.BufferGeometry();
+        geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+        geo.setIndex(indices);geo.computeVertexNormals();add(geo,mat,0,0,0,outfit)
+      }
+      function panel(mat,rows,depth=.01,ridge=0,mirror=1){
+        sheet(mat,8,(rows.length-1)*3,(u,v)=>{
+          const f=v*(rows.length-1),i=Math.min(rows.length-2,Math.floor(f)),p=rows[i],q=rows[i+1];
+          const r=p.map((num,k)=>num+(q[k]-num)*(f-i));
+          const s=mirror===1?u:1-u;
+          return spot(mirror*(r[1]+(r[2]-r[1])*s),r[0],depth+Math.sin(s*PI)*ridge)
+        })
+      }
+      function seam(mat,points,r,d=.02){
+        const path=new T.CatmullRomCurve3(points.map(([x,y,dz])=>spot(x,y,dz??d)));
+        add(new T.TubeGeometry(path,Math.max(6,points.length*3),r,5,false),mat,0,0,0,outfit)
+      }
+      function stud(x,y,r,mat,depth=.024){
+        const p=spot(x,y,depth);
+        const n=cyl(r,.009,mat,p.x,p.y,p.z,outfit,16);n.rotation.x=PI/2;
+        n.rotation.z=x*1.2;
+        return n
+      }
+      const bodyMat=rabbit?new T.MeshStandardMaterial({map:texture(768,512,(c,w,h)=>{
+        c.fillStyle='#3c222c';c.fillRect(0,0,w,h);
+        for(let x=0;x<w;x+=18){c.fillStyle='#89625c';c.fillRect(x,0,1.8,h);c.fillStyle='#59414c';c.fillRect(x+4,0,1,h)}
+        for(let y=0;y<h;y+=4){c.fillStyle='#130f1215';c.fillRect(0,y,w,1)}
+      }),roughness:.82}):jacket;
+      const spow=v=>Math.sign(v)*Math.pow(Math.abs(v),2/expo);
+      sheet(bodyMat,64,44,(u,v)=>{
+        const theta=(u-.5)*tau,yy=cut[0][0]+v*(cut[cut.length-1][0]-cut[0][0]);
+        const [w,l]=radii(yy),x=spow(Math.sin(theta))*w,side=spow(Math.cos(theta));
+        return new T.Vector3(x,yy,l*side+fold(x,yy)*Math.sign(side))
+      });
+      for(const j of [0,cut.length-1]){
+        const [y,w,d]=cut[j];
+        const plug=cyl(1,.028,shade,0,y+(j?-.011:.012),0,outfit);
+        plug.scale.x=w;plug.scale.z=d
+      }
+      // Turned hem and the stitched, shaped seams over the shoulders.
+      for(const k of [-1,1]){
+        seam(shade,[[.33*k,-.142],[.35*k,.053],[.371*k,.29],[.399*k,.426],[.338*k,.505]],.006,.005);
+        seam(satin,[[.35*k,.445],[.294*k,.487],[.215*k,.521]],.008,.012);
+      }
+      const start=cut[0][0]+.026;
+      if(!rabbit)seam(shade,Array.from({length:17},(_,i)=>[(i-8)*.049,start]),.007,.008);
+      if(bear){
+        const tee=new T.MeshStandardMaterial({map:texture(320,768,(c,w,h)=>{
+          c.fillStyle='#151622';c.fillRect(0,0,w,h);
+          c.fillStyle='#e0dccc';c.fillRect(40,102,240,281);c.fillStyle='#191923';c.fillRect(50,112,220,261);
+          c.save();c.translate(159,245);c.rotate(-.29);
+          c.strokeStyle='#dddcd3';c.lineWidth=4;
+          for(let n=0;n<12;n++){
+            c.beginPath();c.ellipse(0,-86+n*15,81-20*Math.sin(n*.53),25,.04*n,0,tau);c.stroke()
+          }
+          c.restore();c.fillStyle='#f4f0e1';c.font='900 61px Impact, Arial';c.textAlign='center';
+          c.fillText('LIVE',160,457);c.fillRect(73,472,174,6);
+          c.font='bold 22px Arial';c.fillText('S E S S I O N',160,514);
+          c.fillStyle='#ba4a39';c.fillRect(105,539,110,22);
+          for(let i=0;i<29;i++){c.fillStyle='#a2a2a2';c.fillRect(79+i*5.7,609,1+(i%3),43+(i%5)*3)}
+        }),roughness:.85});
+        panel(tee,[[-.212,-.155,.155],[-.03,-.159,.159],[.17,-.165,.165],[.37,-.177,.177],[.543,-.184,.184]],.009);
+        for(const k of [-1,1]){
+          panel(jacket,[[-.21,.183,.276],[-.18,.152,.317],[-.09,.127,.34],[.12,.132,.34],[.34,.176,.33],[.46,.194,.31]],.016,.005,k);
+          seam(shade,[[.19*k,-.203],[.153*k,-.167],[.13*k,-.064],[.133*k,.083],[.175*k,.34],[.202*k,.46]],.007,.021);
+          // Split peaked lapel, raised satin roll and a separate collar leaf.
+          panel(satin,[[.025,.123,.13],[.136,.126,.188],[.322,.158,.303],[.388,.169,.342],[.408,.17,.251]],.032,.021,k);
+          panel(satin,[[.373,.212,.217],[.417,.173,.283],[.459,.165,.312],[.522,.148,.258],[.558,.146,.209]],.038,.013,k);
+          seam(thread,[[.132*k,.067],[.188*k,.147],[.267*k,.275],[.335*k,.385]],.0034,.036);
+          seam(inky,[[.187*k,.387],[.227*k,.424],[.257*k,.456],[.222*k,.527]],.005,.052);
+          panel(shade,[[-.092,.212,.342],[-.072,.197,.368],[-.015,.197,.357]],.026,.003,k);
+          panel(jacket,[[-.08,.214,.343],[-.066,.202,.36],[-.018,.202,.359]],.03,.004,k);
+          seam(satin,[[.201*k,-.013],[.281*k,-.012],[.36*k,-.005]],.006,.034);
+          for(let n=0;n<2;n++){
+            const x=.162*k,y=.022-.092*n;
+            stud(x,y,.018,shade,.031);stud(x,y,.012,steel,.038);
+          }
+        }
+        // Off-centre enamel pin with polished bevel and a twin watch chain.
+        const pin=group(-.249,.323,spot(-.249,.323,.067).z,outfit);
+        pin.rotation.y=-.33;pin.rotation.z=-.19;
+        const crest=hoop(.041,.005,nickel,0,0,.004,pin);crest.scale.y=1.09;
+        cyl(.035,.009,inky,0,0,.002,pin,22).rotation.x=PI/2;
+        star(pin,0,0,.012,.033,nickel);
+        stud(-.335,.233,.012,nickel,.025);
+        for(let n=0;n<2;n++)seam(n?steel:nickel,[[-.248,.288,.065],[-.252,.226,.068],[-.288,.2-n*.029,.061],[-.325,.211-n*.01,.039],[-.335,.235,.026]],.0036);
+        panel(shade,[[.16,.235,.367],[.188,.235,.367]],.018,.006);
+        panel(creamCotton,[[.19,.263,.344],[.213,.273,.33],[.228,.319,.324]],.024,.006);
+        seam(satin,[[.236,.18],[.294,.18],[.369,.18]],.007,.026);
+      }else if(rabbit){
+        panel(shade,[[-.156,-.031,.032],[.44,-.035,.035],[.55,-.027,.028]],.011);
+        for(const k of [-1,1]){
+          panel(creamCotton,[[.309,.138,.145],[.434,.052,.24],[.521,.069,.19],[.551,.114,.169]],.029,.014,k);
+          seam(thread,[[.144*k,.33],[.208*k,.421],[.18*k,.5]],.004,.046)
+        }
+        panel(inky,[[.001,0,.006],[.069,-.078,.079],[.34,-.032,.033],[.436,-.043,.044]],.033,.015);
+        panel(satin,[[.356,-.024,.023],[.444,-.07,.069],[.476,-.062,.06]],.053,.011);
+        seam(nickel,[[-.052,.2],[0,.197],[.046,.194]],.007,.055);
+        for(const y of [-.079,.045])stud(0,y,.014,ivory,.018);
+      }else{
+        const col=cat?creamCotton:trimBlack;
+        panel(col,[[-.17,-.071,.071],[.17,-.068,.068],[.34,-.11,.11],[.537,-.221,.221]],.014,.006);
+        for(const k of [-1,1]){
+          const line=[[.071*k,-.152],[.069*k,.069],[.081*k,.259],[.144*k,.413],[.221*k,.517]];
+          seam(shade,line,.018,.014);seam(cat?thread:cream,line,.006,.032);
+          if(cat){
+            panel(creamCotton,[[.289,.212,.218],[.428,.132,.319],[.528,.152,.25],[.559,.168,.191]],.03,.018,k);
+            seam(silk,[[.215*k,.315],[.267*k,.393],[.297*k,.431]],.005,.043);
+            panel(satin,[[.038,.168,.287],[.081,.137,.328],[.202,.137,.333]],.022,.006,k);
+            seam(thread,[[.139*k,.195],[.223*k,.182],[.328*k,.201]],.005,.032);
+            stud(.227*k,.164,.016,gold,.041)
+          }else{
+            for(let j=0;j<2;j++){
+              const x=.221+j*.055;
+              seam(j?cream:satin,[[x*k,-.142],[(x-.008)*k,.093],[(x+.041)*k,.302],[(x+.088)*k,.467]],.012,.011)
+            }
+            panel(satin,[[.357,.127,.135],[.467,.087,.317],[.539,.164,.224]],.026,.013,k)
+          }
+        }
+        for(let n=0;n<4;n++)stud(0,.32-.115*n,.014,cat?shade:nickel,.032);
+        if(panda){
+          const badge=group(-.255,.267,spot(-.255,.267,.039).z,outfit);
+          badge.rotation.y=-.32;
+          cyl(.064,.012,shade,0,0,0,badge,24).rotation.x=PI/2;
+          hoop(.058,.004,piping,0,0,.01,badge);
+          for(let j=-2;j<=2;j++)box(.008,.062-.019*Math.abs(j),.01,cream,j*.014,0,.016,badge)
+        }
+      }
+      // Fuse the rigid panels by finish, leaving each joint independent.
+      const piles=new Map();
+      for(const mesh of outfit.children){
+        if(!mesh.isMesh)continue;
+        if(!piles.has(mesh.material))piles.set(mesh.material,[]);
+        piles.get(mesh.material).push(mesh)
+      }
+      for(const [mat,parts] of piles){
+        if(parts.length<2)continue;
+        const pos=[],norm=[],tex=[],idx=[];
+        for(const m of parts){
+          m.updateMatrix();
+          const g=m.geometry.clone().applyMatrix4(m.matrix),a=g.attributes,base=pos.length/3;
+          for(const [out,attr] of [[pos,a.position],[norm,a.normal],[tex,a.uv]])for(const q of attr.array)out.push(q);
+          for(let j=0;j<(g.index?g.index.count:a.position.count);j++)idx.push(base+(g.index?g.index.getX(j):j));
+          g.dispose();m.removeFromParent()
+        }
+        const g=new T.BufferGeometry();
+        for(const [name,arr,size] of [['position',pos,3],['normal',norm,3],['uv',tex,2]])g.setAttribute(name,new T.Float32BufferAttribute(arr,size));
+        g.setIndex(idx);add(g,mat,0,0,0,outfit)
+      }
+    }
+

@@ -1,0 +1,81 @@
+  // Blender cages with authored relative shape keys. Morph normals follow each key;
+  // only immutable buffers are shared between the sets.
+  const sculptCache=new Map();
+  function addSculpt(name,parent,mat){
+    let geo=sculptCache.get(name);
+    if(!geo){
+      const read=(str,Type=Int16Array)=>{
+        const binary=atob(str),buf=new Uint8Array(binary.length);
+        for(let j=0;j<binary.length;j++)buf[j]=binary.charCodeAt(j);
+        return new Type(buf.buffer)
+      };
+      const src=SCULPT[name];
+      const points=Float32Array.from(read(src.p),x=>x*.00005);
+      const pigment=Float32Array.from(read(src.c,Uint8Array),x=>x<10.314?x/3294.6:((x/255+.055)/1.055)**2.4);
+      const uv=new Float32Array(points.length/3*2);
+      for(let i=0;i<points.length/3;i++){
+        uv[i*2]=.5+points[i*3]*.63;uv[i*2+1]=.45+points[i*3+1]*.67
+      }
+      geo=new T.BufferGeometry();geo.name=name;
+      geo.setIndex(new T.BufferAttribute(read(src.i,Uint16Array),1));
+      geo.setAttribute('position',new T.BufferAttribute(points,3));
+      geo.setAttribute('color',new T.BufferAttribute(pigment,3));
+      geo.setAttribute('uv',new T.BufferAttribute(uv,2));
+      geo.computeVertexNormals();
+      if(src.coat)geo.setAttribute('coatWeight',new T.BufferAttribute(read(src.coat,Uint8Array),1,true));
+      if(src.d){
+        const baseNormals=geo.attributes.normal.array;
+        geo.morphTargetsRelative=true;
+        const mp=geo.morphAttributes.position=[],mn=geo.morphAttributes.normal=[];
+        const tmp=new T.BufferGeometry();tmp.setIndex(geo.index);
+        const pos=new T.BufferAttribute(new Float32Array(points.length),3);
+        tmp.setAttribute('position',pos);
+        for(const [key,raw] of Object.entries(src.d)){
+          const pack=read(raw),delta=new Float32Array(points.length),dn=new Float32Array(points.length);
+          for(let j=0;j<pack.length;j+=4){
+            const v=3*pack[j];
+            for(let c=0;c<3;c++)delta[v+c]=pack[j+1+c]/45000
+          }
+          for(let j=0;j<points.length;j++)pos.array[j]=points[j]+delta[j];
+          tmp.computeVertexNormals();
+          const adjusted=tmp.attributes.normal.array;
+          for(let j=0;j<points.length;j++)dn[j]=adjusted[j]-baseNormals[j];
+          const p=new T.BufferAttribute(delta,3),n=new T.BufferAttribute(dn,3);
+          p.name=n.name=key;mp.push(p);mn.push(n)
+        }
+        tmp.dispose()
+      }
+      sculptCache.set(name,geo)
+    }
+    if(SCULPT[name].atlas){
+      const map=loader.load('data:image/png;base64,'+SCULPT[name].atlas);
+      map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+      mat.map=map;mat.bumpScale=.00018;
+      mat.customProgramCacheKey=()=> 'br-velvet-uv5';
+      mat.onBeforeCompile=shader=>{
+        shader.vertexShader='attribute float coatWeight; varying float pigmentMix;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npigmentMix=coatWeight;');
+        shader.fragmentShader='varying float pigmentMix;\n'+shader.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>','diffuseColor.rgb*=mix(vColor.rgb,texture2D(map,vMapUv).rgb,pigmentMix);');
+      }
+    }
+    const mesh=add(geo,mat,0,0,0,parent);
+    mesh.name=name;mesh.userData.sourceMesh=name;
+    return mesh
+  }
+  function makeVoiceFace(actor,kind){
+    const mesh=actor.head.getObjectByName(kind+'.Face');
+    const targets=mesh.morphTargetInfluences,keys=mesh.morphTargetDictionary;
+    const clamp=x=>Math.max(0,Math.min(1,x));
+    return ({open,round,curve,asym,effort,smile,listen,spread=0,vocal=null})=>{
+      const seal=vocal?.seal||0;
+      const lipTuck=(vocal?.dental||0)*.73;
+      targets[keys.JawOpen]=clamp(open+.02*smile*(1-seal));
+      targets[keys.Pucker]=clamp(round*.94)*(1-.73*seal);
+      targets[keys.Spread]=clamp(spread+.15*smile);
+      targets[keys.CheekRaise]=clamp(smile+.045*listen);
+      targets[keys.BrowPress]=clamp(.69*effort+Math.max(0,-curve)*6);
+      targets[keys.Asymmetry]=Math.min(1,Math.max(-1,asym*.76));
+      targets[keys.LipSeal]=seal;
+      targets[keys.Fricative]=Math.min(open*1.48,lipTuck+.27*(vocal?.tongue||0));
+      actor.articulation={jaw:open,round,seal,spread,smile,effort}
+    }
+  }

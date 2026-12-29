@@ -1,0 +1,101 @@
+{
+  "frames": 26491,
+  "contacts": 2918,
+  "headSamples": 1142,
+  "metrics": {
+    "headToHands": {
+      "count": 0,
+      "worst": -0.166754,
+      "at": 39.524,
+      "hand": 0
+    },
+    "contactError": {
+      "count": 0,
+      "worst": 0.0004,
+      "at": 432.625,
+      "hand": 1,
+      "j": 4
+    },
+    "wristPalm": {
+      "count": 0,
+      "worst": 0.077899,
+      "at": 379.56667,
+      "hand": 1
+    },
+    "forearmLength": {
+      "count": 0,
+      "worst": 0.488916,
+      "at": 379.63333,
+      "hand": 1
+    },
+    "upperLength": {
+      "count": 0,
+      "worst": 0.349398,
+      "at": 188.88,
+      "hand": 0
+    },
+    "distalUpperInTorso": {
+      "count": 0,
+      "worst": -0.001712,
+      "at": 358.7,
+      "hand": 1,
+      "j": 13
+    },
+    "sleeveInTorso": {
+      "count": 0,
+      "worst": -0.022052,
+      "at": 380.7,
+      "hand": 1,
+      "j": 11
+    },
+    "sleeveInKeys": {
+      "count": 0,
+      "worst": -0.004299,
+      "at": 54.1,
+      "hand": 1,
+      "j": 14
+    },
+    "cuffInTorso": {
+      "count": 0,
+      "worst": -0.034731,
+      "at": 371.15,
+      "hand": 1,
+      "j": 36
+    },
+    "reach": {
+      "count": 0,
+      "worst": 0.277452,
+      "at": 227.86333,
+      "hand": 0,
+      "j": 0
+    },
+    "digitChord": {
+      "count": 0,
+      "worst": 0.173176,
+      "at": 112.08333,
+      "hand": 1,
+      "j": 0
+    },
+    "fingerOverlap": {
+      "count": 0,
+      "worst": 0.001799,
+      "at": 221.41333,
+      "hand": 1,
+      "j": 3
+    },
+    "step": {
+      "count": 0,
+      "worst": 0.065244,
+      "at": 413.31667,
+      "hand": 0,
+      "j": 4
+    },
+    "unplayedBlackKey": {
+      "count": 0,
+      "worst": -0.0001,
+      "at": 419.21667,
+      "hand": 0,
+      "j": 3
+    }
+  }
+}

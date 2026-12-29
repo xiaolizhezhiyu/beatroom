@@ -1,0 +1,47 @@
+{
+  "game_sha256": "db1ecafb9e77495ad567519733ce5a5125d3b0e864ea9ee598149baf4a2477bf",
+  "clips": [
+    {
+      "file": "实机预览/演出模式 · 片头字幕与谢幕.mp4",
+      "frames": 774,
+      "width": 1280,
+      "height": 720,
+      "fps": 25,
+      "video_seconds": 30.96,
+      "audio_seconds": 30.976,
+      "sha256": "a38fa64948d967c7cd56cff581a8d65978131d454f8281276e81af5101f37ace"
+    },
+    {
+      "file": "实机预览/三种乐器 · 手部近景.mp4",
+      "frames": 990,
+      "width": 1280,
+      "height": 720,
+      "fps": 60,
+      "video_seconds": 16.5,
+      "audio_seconds": 16.512,
+      "sha256": "10f1d2e5b5d846c4f37b9691af5fc115576fa41b93708358fbf395cf7f59ed52"
+    },
+    {
+      "file": "实机预览/三首歌 · 舞台走位.mp4",
+      "frames": 1428,
+      "width": 1600,
+      "height": 900,
+      "fps": 30,
+      "video_seconds": 47.6,
+      "audio_seconds": 47.616,
+      "sha256": "6d50b3562f3a75a436c75d715da84fe340365d1d44b22cefcde56ef8c5cb276e"
+    },
+    {
+      "file": "Blender 角色/现场乐队 · Blender 动画.mp4",
+      "frames": 210,
+      "width": 1600,
+      "height": 900,
+      "fps": 24,
+      "video_seconds": 8.75,
+      "audio_seconds": 8.768,
+      "sha256": "bf4715c955250f5896f22f44b9c238be691f0ea276a63e104af0a0d7f759e3d5",
+      "audio_correlation_at_zero_lag": 0.999045
+    }
+  ],
+  "guide_links": 7
+}

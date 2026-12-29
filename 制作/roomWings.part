@@ -1,0 +1,123 @@
+      // A different silhouette for each miniature, built at full scale so it holds up on the dolly.
+      // The scenic side walls carry the lighting rail. No fixtures are parented to performers.
+      const shell=group(0,0,0,set);
+      shell.name=['Marquee • scalloped portal','Conservatory • glazed ridge','Hi-Fi • curved fascia'][i];
+      const lampGlass=flat(loft?0xffd5a4:0xffdfa4),hotBrass=flat(0xffbb6f);
+      const warmWood=paint(0x773e29,.18), blackOak=paint(0x31201c,.12),sea=paint(0x274653,.36);
+
+      if(!loft&&!salon){
+        // Warm brass crown above the velvet valance. One restrained diamond, echoed on the centre key.
+        for(const side of [-1,1]){
+          for(let k=0;k<4;k++){
+            const wing=group(side*(7.76-k*.161),0,-2.27-.11*k,shell);
+            const h=7.38-k*.224;
+            box(.175,h,.43,k%2?bronze:walnut,0,h/2,-.08,wing);
+            box(.026,h-.22,.024,trim,0,h/2,.158,wing);
+            box(.21,.089,.47,brass,0,h-.046,-.08,wing)
+          }
+          const lamp=group(side*6.92,0,-4.87,shell);
+          for(const dx of [-.12,0,.12]){
+            const h=dx?1.04:1.46;
+            cyl(.046,h,lampGlass,dx,4.09,0,lamp,12);
+            for(const d of [-1,1])cyl(.059,.073,brass,dx,4.09+d*h*.5,0,lamp,12)
+          }
+          glow(0,4.08,.11,2.46,0xff9047,.48,lamp)
+        }
+        const crest=group(0,7.055,-3.27,shell);
+        for(let n=0;n<4;n++){
+          const w=16.29-3.18*n;
+          box(w,.208,.39,n%2?paint(0x502333,.21):blackOak,0,.192*n,-.058,crest);
+          box(w,.025,.026,brass,0,.192*n+.098,.16,crest)
+        }
+        for(let k=-4;k<=4;k++){
+          const h=.604-.073*Math.abs(k);
+          box(.113,h,.083,k%2?trim:hotBrass,k*.167,.684,.198,crest)
+        }
+        box(.31,.31,.09,brass,0,.68,.254,crest).rotation.z=PI/4;
+        box(.169,.169,.044,lampGlass,0,.68,.326,crest).rotation.z=PI/4;
+        const lip=group(0,0,4.14,shell);
+        box(10.8,.38,.18,blackOak,0,-.42,0,lip);
+        for(const sign of [-1,1])box(10.78,.018,.034,trim,0,-.42+.17*sign,.094,lip);
+      }else if(loft){
+        // Open trusses and laminated roof glazing, with an unobstructed line to the players.
+        const roof=group(0,0,-4.535,shell),glass=new T.MeshPhysicalMaterial({color:0x387184,metalness:.3,roughness:.37,transparent:true,opacity:.34,side:T.DoubleSide,depthWrite:false});
+        const silver=paint(0x749aa3,.5),steelBlue=paint(0x152731,.38);
+        for(const side of [-1,1]){
+          const a=group(4.136*side,7.77,0,roof);a.rotation.z=-side*.171;
+          box(8.37,.047,4.86,glass,0,0,0,a);
+          for(let k=0;k<=6;k++){
+            const x=(k/6-.5)*8.358;
+            box(.067,.117,4.99,steelBlue,x,0,0,a);
+            box(.025,.026,5.02,silver,x,.063,0,a)
+          }
+          for(const z of [-2.44,.07,2.437]){
+            box(8.44,.137,.121,steelBlue,0,.04,z,a);
+            box(8.42,.018,.029,silver,0,.068,z+.071,a)
+          }
+          for(let m=0;m<4;m++){
+            const x=(.56+m)*1.57*side;
+            rod([x,7.05,2.407],[x,8.49-.173*Math.abs(x),2.407],.036,steelBlue,roof)
+          }
+          // Dark teal millwork, old brass corner plates and a wall-mounted bell light.
+          const pillar=group(7.87*side,0,-3.97,shell);
+          box(.34,7.17,.33,sea,0,3.51,0,pillar);
+          for(let y of [.26,2.83,6.91])box(.41,.093,.415,silver,0,y,0,pillar);
+          for(const d of [-1,1])box(.089,7.16,.11,steelBlue,d*.186,3.5,.168,pillar);
+          const sconce=group(6.97*side,3.98,-4.56,shell);
+          box(.188,.156,.74,steelBlue,0,.146,-.182,sconce);
+          cyl(.116,.461,lampGlass,0,-.234,.12,sconce,24);
+          for(const v of [-.466,.003])cyl(.147,.057,brass,0,v,.12,sconce,20);
+          glow(0,-.21,.23,1.48,0xffbd7a,.46,sconce)
+        }
+        box(16.73,.156,.183,steelBlue,0,7.02,2.423,roof);
+        box(.213,.173,5.04,sea,0,8.55,0,roof);
+        for(let side of [-1,1]){
+          const edge=group(5.109*side,-.364,4.19,shell);
+          box(6.705,.454,.077,steelBlue,0,0,0,edge);
+          box(6.652,.035,.061,silver,0,.14,.044,edge);
+          for(let k=0;k<24;k++)box(.074,.229,.042,sea,(k-11.5)*.272,-.031,.055,edge)
+        }
+
+      }else{
+        // Curved slatted speaker wings with a spun copper rim and heavy record-store counter.
+        const shadePanel=paint(0x372526,.08),ceiling=group(0,0,-3.42,shell);
+        const bevel=group(0,7.003,-.05,ceiling);
+        pad(bevel,0,.18,0,16.74,.492,1.105,walnut);
+        box(15.96,.04,.078,honey,0,.021,.506,bevel);
+        for(let k=-40;k<=40;k++)box(.095,.254,.101,k%2?bronze:trim,k*.193,.186,.486,bevel);
+        for(const side of [-1,1]){
+          const curved=group(5.85*side,0,-4.39,shell);
+          for(let j=0;j<=22;j++){
+            const a=j/22*1.21+.02;
+            const strip=group(side*(.76+1.179*Math.sin(a)),3.44,1.684*(1-Math.cos(a))+.18,curved);
+            strip.rotation.y=-a*side;
+            box(.098,6.93,.228,shadePanel,0,0,0,strip);
+            box(.043,6.81,.114,j%3?warmWood:paint(0xa46a42,.2),-.019,0,.126,strip)
+          }
+          for(const y of [.17,3.19,6.83]){
+            const points=[];for(let j=0;j<22;j++){const a=j/21*1.21+.02;points.push([side*(.76+1.197*Math.sin(a)),y,1.684*(1-Math.cos(a))+.378])}
+            tube(curved,points,.045,trim)
+          }
+          const hifi=group(side*6.724,0,-2.85,shell);hifi.rotation.y=-side*.379;
+          shade(hifi,0,0,2.94,2.06,.88);
+          for(const n of [-1,1])for(const h of [-1,1])cyl(.052,.252,brass,.529*n,.134,.346*h,hifi,16);
+          pad(hifi,0,1.346,0,1.416,2.39,.921,warmWood);
+          box(1.264,2.196,.076,blackOak,0,1.346,.452,hifi);
+          for(const [y,r] of [[.859,.471],[1.73,.221],[2.129,.092]]){
+            const lens=group(0,y,.498,hifi);
+            for(const [v,z,mat] of [[1.02,0,brass],[.954,.017,ink],[.78,.031,paint(0x352a28,.25)],[.365,.054,ink]]){
+              cyl(r*v,.039,mat,0,0,z,lens,42).rotation.x=PI/2
+            }
+            hoop(r*.812,.019,bronze,0,0,.064,lens)
+          }
+          for(let j=0;j<4;j++)box(.068,.055,.024,trim,(j-1.5)*.077,2.329,.495,hifi);
+        }
+
+        for(const side of [-1,1]){
+          const edge=group(side*5.12,-.37,4.181,shell);
+          box(6.61,.462,.14,blackOak,0,0,0,edge);
+          for(let j=0;j<36;j++)box(.097,.436,.058,j%3?walnut:bronze,(j-17.5)*.181,0,.079,edge);
+          for(const up of [-1,1])box(6.71,.026,.079,trim,0,.224*up,.108,edge)
+        }
+      }
+

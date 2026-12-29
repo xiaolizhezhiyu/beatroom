@@ -1,0 +1,18 @@
+{
+  "blender": "4.5.3 LTS",
+  "engine": "CYCLES",
+  "device": [
+    "NVIDIA GeForce RTX 5070 Ti Laptop GPU"
+  ],
+  "backend": "OPTIX",
+  "denoiser": "OPENIMAGEDENOISE",
+  "source": "数钱的女孩 · 黑胶客厅全曲.blend",
+  "source_bytes": 230224497,
+  "stamp": 1797244460857864600,
+  "width": 1920,
+  "height": 1080,
+  "samples": 20,
+  "threshold": 0.018,
+  "bounces": 5,
+  "shutter": 0
+}

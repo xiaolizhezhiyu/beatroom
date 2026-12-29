@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>谭 Sir · 动作对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f5f1e8;background:#131314;font:15px system-ui,"Microsoft YaHei",sans-serif}main{max-width:1690px;margin:auto;padding:4vh 4vw}header,.bar,.row,figure div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,figure div{justify-content:space-between}header{margin:0 0 4vh;border-top:2px solid #db533e;padding-top:18px}h1{font-size:clamp(22px,2vw,38px);margin:0;letter-spacing:-.03em}header span,small,.t{color:#b3ada4;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2vw}figure{margin:0}figure div{margin-bottom:10px}video{width:100%;aspect-ratio:16/9;background:#080808;display:block}b{color:#ff866d}button,select{font:inherit;color:#efe8dd;cursor:pointer;background:#252526;border:1px solid #424143;padding:9px 15px;border-radius:6px}button:hover,button:focus-visible{background:#3a3939}#play{background:#e66951;color:#150d0b;border-color:#e66951;min-width:105px;font-weight:700}.bar{margin-top:19px}.bar output{font:15px monospace;margin-left:auto}input{display:block;width:100%;accent-color:#ff765a;margin:21px 0 13px;cursor:pointer}.row{gap:7px}.row button{font-size:14px}section{border-top:1px solid #353535;margin-top:27px;padding-top:17px}section p{margin:0 0 14px}.t{line-height:1.8;margin-top:19px}#err{color:#ffc287} @media(max-width:780px){.grid{grid-template-columns:1fr;gap:12px}main{padding:16px}header{margin-bottom:20px}button,select{padding:7px 10px}.bar{gap:6px}}
+</style>
+<main><header><h1>谭 Sir　<span style="font-weight:400;font-size:.68em">动作对照</span></h1><span>BEATROOM　 /　 25 FPS</span></header>
+<div class="grid"><figure><div><strong>现场原片</strong><small>参考机位</small></div><video muted playsinline id="ref" preload="auto" src="../制作/reference.mp4"></video></figure>
+<figure><div><strong>红面具乐队</strong><small>三维演出 · 原声</small></div><video playsinline id="film" preload="auto" src="谭 Sir · 红面具现场演出版.mp4"></video></figure></div>
+<div id="err"></div><input aria-label="演出位置" id="pos" type="range" min="0" max="3895" step="1" value="0">
+<div class="bar"><button id="play">同步播放</button><button id="prev">− 1 帧</button><button id="next">+ 1 帧</button>
+<select aria-label="播放速度" id="rate"><option value=".25">0.25 倍速</option><option value=".5">0.5 倍速</option><option value="1" selected>正常速度</option></select>
+<output id="stamp">00:00.00</output></div>
+<section><p>动作定位</p><div class="row" id="list"></div></section>
+<p class="t">空格播放或暂停，左右键逐帧检查。两侧使用同一首歌的时间轴，镜头角度和切换时间不同。遮挡、特写及画外动作由手势标注与关节约束补全。</p></main>
+<script>
+const $=id=>document.getElementById(id),A=$('ref'),B=$('film'),slider=$('pos');
+const two=n=>String(n).padStart(2,'0');
+function label(t){let f=Math.min(3895,Math.floor(t*25+.001));slider.value=f;$('stamp').textContent=two(Math.floor(f/1500))+':'+two(Math.floor(f/25)%60)+'.'+two((f%25)*4)+'　 /　'+String(f+1).padStart(4,'0')+' 帧'}
+function stop(){A.pause();B.pause();$('play').textContent='同步播放'}
+function seek(frame){stop();let n=Math.max(0,Math.min(3895,Math.round(frame)));A.currentTime=B.currentTime=(n+.17)/25;label(n/25)}
+async function toggle(){if(!B.paused){stop();seek(Math.floor(B.currentTime*25));return}if(B.ended||B.currentTime>155.79)seek(0);A.currentTime=B.currentTime;A.playbackRate=B.playbackRate=+$('rate').value;try{await Promise.all([A.play(),B.play()]);$('play').textContent='暂停'}catch(e){stop();$('err').textContent='请在原文件夹内用 Chrome 或 Edge 打开，以便读取两段本地视频。'}}
+function tick(){if(!B.paused){let d=B.currentTime-A.currentTime;if(Math.abs(d)>.10)A.currentTime=B.currentTime;else A.playbackRate=B.playbackRate*Math.min(1.06,Math.max(.94,1+d*.9));label(B.currentTime)}requestAnimationFrame(tick)}
+for(const [t,name] of [[3.8,'开场俯身'],[12.72,'取麦'],[29.96,'摊掌'],[48.36,'侧身回应'],[52.4,'抬手指向'],[64.28,'低头俯身'],[78.16,'扶麦架'],[114.4,'向前伸手'],[153.04,'收步']]){
+ let b=document.createElement('button');b.textContent=two(Math.floor(t/60))+':'+two(Math.floor(t)%60)+'　'+name;b.onclick=()=>seek(t*25);$('list').append(b)}
+slider.oninput=()=>seek(+slider.value);$('prev').onclick=()=>seek(+slider.value-1);$('next').onclick=()=>seek(+slider.value+1);$('rate').onchange=()=>{A.playbackRate=B.playbackRate=+$('rate').value};$('play').onclick=toggle;B.onended=stop;
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(['Space','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();if(e.code==='Space')toggle();else seek(+slider.value+(e.code==='ArrowRight'?1:-1))}});
+for(let v of [A,B])v.onerror=()=>{$('err').textContent='本地视频没有载入，请保留当前目录与上一级的制作目录。'};
+Promise.all([A,B].map(v=>v.readyState>=1?Promise.resolve():new Promise(r=>v.addEventListener('loadedmetadata',r,{once:true})))).then(()=>seek(1310));tick()
+</script></html>

@@ -1,0 +1,704 @@
+  // Guitar: the sounding lengths, frets, hands and six deformable strings share one coordinate system.
+  function setupGuitarLive(actor,song){
+    const T3=T,limits=TRACKS[song],acoustic=song===2,hollow=song===1;
+    const V=(...x)=>new T3.Vector3(...x), clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b));
+    const ease=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,u)=>a+(b-a)*u;
+    const times=(a,b,t)=>ease((t-a)/Math.max(.0001,b-a));
+    const at=(events,t)=>{let l=0,h=events.length;while(l<h){let m=(l+h)>>1;if(events[m].t<=t)l=m+1;else h=m}return l-1};
+    const instrument=group(-.008,song?.132:.035,acoustic?.512:hollow?.482:.435,actor.torso);
+    instrument.name='raccoon-guitar';instrument.rotation.set(song?-.084:-.057,.014,acoustic?.174:hollow?.211:.259,'YXZ');
+    const body=group(0,0,0,instrument);body.name='guitar-luthier';
+    const ebony=paint(0x21181c,.13),brass=paint(0xdcb979,.63),nickel=paint(0xf3e9d8,.58),
+      bound=paint(0xffeac8,.13),chocolate=paint(0x743b28,.18),back=paint([0x122e35,0x4a161e,0x582918][song],.31),
+      rose=paint(0x3a2421,.12),darkPlate=paint(0x301d21,.26),bridgeMetal=hollow?brass:nickel;
+    const saddle=-.525,nut=.897,scale=nut-saddle,fretX=n=>saddle+scale*2**(-n/12);
+    const strY=(s,x)=>(.5-s/5)*mix(.147,.095,clamp((x-saddle)/scale));
+    const strZ=x=>mix(.144,.134,clamp((x-saddle)/scale));
+    const gauge=s=>.00366-.00040*s;
+    function pathOf(points){
+      const sh=new T.Shape();sh.moveTo(...points[0]);
+      for(const p of points.slice(1)){if(p.length===6)sh.bezierCurveTo(...p);else if(p.length===4)sh.quadraticCurveTo(...p);else sh.lineTo(...p)}
+      sh.closePath();return sh
+    }
+    function plate(points,material,z,d,b=0,owner=body){
+      const shape=points.isShape||points instanceof T.Shape?points:pathOf(points);
+      const g=new T.ExtrudeGeometry(shape,{depth:d,curveSegments:12,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:3});
+      return add(g,material,0,0,z,owner)
+    }
+    function disc(x,y,z,r,m,d=.008){const p=cyl(r,d,m,x,y,z,body,20);p.rotation.x=PI/2;return p}
+    function cord(owner,pts,r,mat,closed=false){
+      return add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(v=>V(...v)),closed),Math.max(13,pts.length*3),r,7,closed),mat,0,0,0,owner)
+    }
+    const outline=acoustic?[
+      [-.832,0],[-.838,.249,-.704,.365,-.535,.367],[-.388,.372,-.344,.219,-.239,.22],
+      [-.135,.213,-.107,.288,-.009,.273],[.109,.256,.144,.134,.145,0],
+      [.144,-.134,.109,-.256,-.009,-.273],[-.107,-.288,-.135,-.213,-.239,-.22],
+      [-.344,-.219,-.388,-.372,-.535,-.367],[-.704,-.365,-.838,-.249,-.832,0]
+    ]:hollow?[
+      [-.824,0],[-.82,.255,-.654,.364,-.498,.351],[-.364,.34,-.308,.224,-.232,.224],
+      [-.138,.224,-.074,.351,.059,.289],[.197,.224,.154,.126,.088,.147],
+      [.004,.174,-.062,.125,-.035,.061],[-.035,-.061],[-.062,-.125,.004,-.174,.088,-.147],
+      [.154,-.126,.197,-.224,.059,-.289],[-.074,-.351,-.138,-.224,-.232,-.224],
+      [-.308,-.224,-.364,-.34,-.498,-.351],[-.654,-.364,-.82,-.255,-.824,0]
+    ]:[
+      [-.793,.016],[-.789,.218,-.659,.318,-.504,.315],[-.391,.314,-.296,.21,-.205,.244],
+      [-.083,.29,.001,.348,.144,.271],[.264,.201,.193,.151,.101,.171],
+      [.013,.194,-.046,.11,-.02,.062],[-.014,-.064],[-.085,-.157,-.044,-.214,.045,-.195],
+      [.14,-.168,.142,-.248,.031,-.272],[-.115,-.3,-.231,-.178,-.36,-.253],
+      [-.59,-.386,-.79,-.251,-.793,.016]];
+    const rimShape=pathOf(outline),depth=acoustic?.187:hollow?.135:.109;
+    if(acoustic){
+      const aperture=new T.Path();aperture.absarc(-.278,0,.109,0,tau,true);
+      rimShape.holes.push(aperture)
+    }
+    if(hollow)for(const k of [-1,1]){
+      const hole=new T.Path();
+      hole.moveTo(-.572,.218*k);
+      hole.bezierCurveTo(-.562,.241*k,-.536,.221*k,-.539,.209*k);
+      hole.bezierCurveTo(-.391,.125*k,-.273,.276*k,-.185,.187*k);
+      hole.bezierCurveTo(-.156,.198*k,-.143,.156*k,-.181,.154*k);
+      hole.bezierCurveTo(-.195,.154*k,-.202,.167*k,-.198,.173*k);
+      hole.bezierCurveTo(-.286,.246*k,-.419,.098*k,-.553,.202*k);
+      hole.bezierCurveTo(-.561,.2*k,-.579,.205*k,-.572,.218*k);hole.closePath();
+      rimShape.holes.push(hole)
+    }
+    const tableMap=texture(896,640,(c,w,h)=>{
+      const grad=c.createRadialGradient(w*.44,h*.52,0,w*.44,h*.52,w*.565);
+      for(const [at,col] of [[0,['#629992','#e36040','#ffc77e'][song]],[.56,['#337e7b','#b12c26','#e8a962'][song]],[1,['#143543','#4e1420','#a95a2d'][song]]])grad.addColorStop(at,col);
+      c.fillStyle=grad;c.fillRect(0,0,w,h);
+      for(let j=0;j<475;j++){
+        c.beginPath();let y=(j*1.387)%h;
+        for(let x=0;x<=w;x+=21){
+          const yy=y+(acoustic?.82:1.8)*Math.sin(x*.014+j*.13)+1.15*Math.sin(x*.003+j*.152);
+          if(!x)c.moveTo(0,yy);else c.lineTo(x,yy)
+        }
+        c.lineWidth=.4+.5*Math.abs(Math.sin(j*7.465));
+        c.strokeStyle=j%5===0?'rgba(64,26,17,.135)':'rgba(255,242,198,.09)';c.stroke()
+      }
+      if(hollow)for(let j=0;j<39;j++){
+        const x=j*25;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+12,190,x-19,260,x+21,640);
+        c.strokeStyle='rgba(69,22,8,.085)';c.lineWidth=8;c.stroke()
+      }
+    });
+    const table=new T.MeshStandardMaterial({map:tableMap,roughness:acoustic?.48:.31,metalness:acoustic?.015:.075});
+    if(acoustic||hollow)plate(outline,paint(0x160e13),.037-depth,.015,.003);
+    plate(rimShape,back,.054-depth,depth,acoustic?.007:hollow?.003:.013);
+    plate(rimShape,bound,.059,.014,hollow?.0017:.004);
+    const top=plate(rimShape,table,.071,.012,hollow?.0018:.0035);
+    {const uv=top.geometry.attributes.uv,pos=top.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)+.855)/1.09,(pos.getY(i)+.4)/.8)}
+    const edge=rimShape.getSpacedPoints(118).slice(0,-1);
+    cord(body,edge.map(v=>[v.x,v.y,.0795]),.006,acoustic?rose:bound,true);
+    const h0=-.15,hHeel=.092,hTip=.062;
+    const neck=[[h0,-hHeel],[nut,-hTip],[nut,hTip],[h0,hHeel]];
+    plate(neck,chocolate,.008,.083,.006);
+    plate(neck,bound,.09,.008,.003);
+    plate(neck,rose,.098,.016,.0018);
+    const stock=song===0?[[nut,-hTip],[nut+.081,-.065,nut+.192,-.099,nut+.311,-.092],
+      [nut+.383,-.083,nut+.40,-.003,nut+.342,.027],[nut+.243,.036,nut+.12,.088,nut+.022,.072],[nut,hTip]]:
+      [[nut,-hTip],[nut+.074,-.071,nut+.089,-.096,nut+.144,-.091],[nut+.300,-.085],[nut+.315,-.037,nut+.297,0],[nut+.315,.037,nut+.300,.085],[nut+.144,.091],[nut+.089,.096,nut+.074,.071,nut,hTip]];
+    plate(stock,song===0?paint(0xc9894c):chocolate,.018,.067,.006);
+    if(song)plate(stock,back,.08,.012,.002);
+    for(let i=1;i<=22;i++){
+      const x=fretX(i),wide=mix(hTip,hHeel,(nut-x)/(nut-h0));
+      box(.0053,2*wide,.0068,nickel,x,0,.118,body);
+      if(![3,5,7,9,12,15,17,19,21].includes(i))continue;
+      for(const y of i===12?[-.033,.033]:[0]){
+        const x0=(x+fretX(i-1))*.5;
+        if(hollow){const block=box(.014,i===12?.043:.083,.002,bound,x0,y,.115,body);block.rotation.z=.064}
+        else disc(x0,y,.1156,i===12?.009:.011,bound,.002)
+      }
+    }
+    box(.018,.135,.022,bound,nut,0,.121,body);
+    if(acoustic){
+      const hole=-.278;
+      // Recessed air cavity with a back strip, braces and the builder's cream paper label.
+      disc(hole,0,.066-depth,.108,paint(0x1f1012),.005);
+      box(.205,.012,.009,paint(0x41211d),hole,0,.073-depth,body);
+      for(const s of [-1,1])box(.008,.161,.013,paint(0x39201d),hole+.062*s,0,.076-depth,body);
+      const tag=disc(hole,.007,.081-depth,.037,paint(0x956338),.004);tag.scale.x*=1.31;
+      for(let j=-1;j<=1;j++)box(.044-.009*Math.abs(j),.003,.0015,ebony,hole,.006+j*.009,.084-depth,body);
+      for(const [r,s,m] of [[.106,.004,back],[.113,.004,bound],[.120,.002,rose],[.13,.006,ebony],[.13,.002,brass],[.139,.002,rose]])hoop(r,s,m,hole,0,.09,body);
+      plate([[-.451,-.103],[-.412,-.063,-.401,-.109,-.363,-.134],[-.25,-.208,-.202,-.096,-.141,-.086],[-.123,-.113,-.154,-.197,-.26,-.203],[-.36,-.21,-.481,-.189,-.451,-.103]],darkPlate,.0868,.005,.0015);
+      plate([[-.591,-.161],[-.565,-.15,-.531,-.146,-.516,-.157],[-.496,-.133,-.503,-.101,-.495,-.09],[-.484,-.062,-.484,.062,-.495,.09],[-.503,.101,-.496,.133,-.516,.157],[-.531,.146,-.565,.15,-.591,.161],[-.579,.102,-.617,-.098,-.591,-.161]],ebony,.087,.025,.004);
+      box(.011,.18,.031,bound,saddle,0,.125,body).rotation.z=.045
+    }else{
+      if(hollow){
+        for(const k of [-1,1]){
+          for(const i of [-1,1])box(.029,.0046,.0039,ebony,-.377,k*(.198+i*.011),.088,body).rotation.z=-.93*k;
+          // Sound comes through a true opening, with a dark baffle behind the carved edges.
+          box(.415,.123,.006,paint(0x130d13),-.375,k*.19,.036,body)
+        }
+      }else{
+        plate([[-.535,.115],[-.426,.213,-.314,.164,-.211,.195],[-.131,.219,.009,.27,.083,.219],
+          [.019,.205,-.124,.162,-.139,.101],[-.139,-.075],[-.172,-.119,-.275,-.222,-.407,-.221],
+          [-.501,-.216,-.512,-.125,-.523,-.093]],bound,.087,.006,.002)
+      }
+      for(const x of hollow?[-.427,-.201]:[-.452,-.318,-.19]){
+        const angled=!hollow&&x<-.43?.142:0;
+        box(hollow?.096:.061,.189,.012,hollow?ebony:darkPlate,x,0,.10,body).rotation.z=angled;
+        box(hollow?.077:.045,.165,.016,hollow?bridgeMetal:bound,x,0,.113,body).rotation.z=angled;
+        for(let j=0;j<6;j++)disc(x+(hollow?.021:0)-angled*strY(j,x),strY(j,x),.123,.006,steel,.004)
+      }
+      box(.067,.20,.026,bridgeMetal,saddle-.016,0,.102,body);
+      if(hollow)box(.028,.183,.025,brass,-.624,0,.103,body);
+      else cord(body,[[-.543,.077,.13],[-.497,.02,.159],[-.419,-.121,.163],[-.326,-.148,.166]],.0055,nickel);
+      const knobs=hollow?[[-.664,-.115],[-.58,-.135],[-.622,-.195],[-.536,-.219]]:[[-.483,-.158],[-.391,-.173],[-.30,-.142]];
+      for(const [x,y] of knobs){disc(x,y,.108,.026,ebony,.023);disc(x,y,.123,.022,hollow?brass:bound);box(.014,.004,.003,ebony,x+.006,y,.128,body)}
+    }
+    for(let i=0;i<6;i++){
+      const y=strY(i,saddle),ny=strY(i,nut);
+      if(acoustic){disc(-.56,y,.118,.008,bound,.012);rod([-.56,y,.124],[saddle,y,.144],gauge(i),nickel,body)}
+      else {box(.038,.021,.021,nickel,saddle,y,.13,body);if(hollow)rod([-.624,y,.119],[saddle,y,.144],gauge(i),nickel,body)}
+      const k=song?(i<3?1:-1):1,x=nut+(song?.074+.076*(i<3?i:5-i):.053+i*.052),z=song?.046*k:.049-.0144*i;
+      rod([nut,ny,.134],[x,z,.119],gauge(i),nickel,body);
+      disc(x,z,.097,.015,bridgeMetal,.016);disc(x,z,.114,.009,nickel,.017);
+      rod([x,z,.044],[x,song?k*.119:.091-.009*i,.044],.008,steel,body);
+      oval(body,x,song?k*.123:.094-.009*i,.044,.022,.016,.027,hollow?brass:bound)
+    }
+    if(song)for(let i=0;i<3;i++)box(.008,.039-i*.007,.004,bound,nut+.253-i*.015,0,.095,body).rotation.z=-.27;
+    // Saddle-stitched strap wraps around the shoulder and enters the upper horn.
+    const anchor=V(acoustic?.079:.102,acoustic?.169:.208,.011).applyQuaternion(instrument.quaternion).add(instrument.position);
+    const strapPath=[V(-.777,.001,.001).applyQuaternion(instrument.quaternion).add(instrument.position).toArray(),[-.534,.059,-.034],[-.266,.401,-.249],[.217,.573,-.131],[.328,.512,.211],[.277,.431,.366],anchor.toArray()];
+    cord(actor.torso,strapPath,.039,darkPlate);
+    cord(actor.torso,strapPath.slice(3).map(([x,y,z])=>[x+.012,y+.014,z+.031]),.0045,brass);
+    oval(actor.torso,anchor.x,anchor.y,anchor.z,.048,.054,.027,rose);
+    oval(actor.torso,anchor.x,anchor.y,anchor.z+.023,.019,.021,.012,nickel);
+    // The decorative pieces are rigid. Combine them once, keeping each live string independent.
+    body.updateWorldMatrix(true,true);
+    const inv=body.matrixWorld.clone().invert(),batches=new Map();
+    for(const mesh of body.children){
+      if(!mesh.isMesh)continue;
+      if(!batches.has(mesh.material))batches.set(mesh.material,[]);
+      batches.get(mesh.material).push(mesh)
+    }
+    for(const [mat,meshes] of batches){
+      if(meshes.length<2)continue;
+      const pos=[],norm=[],uv=[],tri=[];
+      for(const mesh of meshes){
+        const xf=new T.Matrix4().multiplyMatrices(inv,mesh.matrixWorld),g=mesh.geometry.clone().applyMatrix4(xf);
+        const offset=pos.length/3;
+        for(const [out,key] of [[pos,'position'],[norm,'normal'],[uv,'uv']])for(const n of g.attributes[key].array)out.push(n);
+        for(let i=0;i<(g.index?.count??g.attributes.position.count);i++)tri.push(offset+(g.index?g.index.getX(i):i));
+        mesh.removeFromParent();g.dispose()
+      }
+      const g=new T.BufferGeometry();
+      for(const [src,key,n] of [[pos,'position',3],[norm,'normal',3],[uv,'uv',2]])g.setAttribute(key,new T.Float32BufferAttribute(src,n));
+      g.setIndex(tri);add(g,mat,0,0,0,body)
+    }
+    // Each hand is a single deforming mesh for the five digits, with a rounded dorsal
+    // surface. The last hemisphere is centred exactly one fingertip radius from the key.
+    const STRANDS=5,RINGS=15,SIDES=10,INK=paint(0x252737,.22);
+    const knuckleSkin=paint(actor.pawColor??0x42404b,.025),pandaSkin=paint(0x25242e,.03);
+    const fur=new T3.MeshStandardMaterial({vertexColors:true,roughness:.71,envMapIntensity:.42});
+    const commonX=V(1,0,0),commonY=V(0,1,0),commonZ=V(0,0,1),negY=V(0,-1,0);
+    const digitColor=new T3.Color();
+    function tubes(owner,name,count,rings,sides,material,tint){
+      const g=new T3.BufferGeometry(),size=count*rings*sides,index=[];
+      const coord=new T3.BufferAttribute(new Float32Array(size*3),3).setUsage(T3.DynamicDrawUsage);
+      const normal=new T3.BufferAttribute(new Float32Array(size*3),3).setUsage(T3.DynamicDrawUsage);
+      const color=tint?new T3.BufferAttribute(new Float32Array(size*3),3):null;
+      const angles=Array.from({length:sides},(_,i)=>[Math.cos(tau*i/sides),Math.sin(tau*i/sides)]);
+      for(let i=0;i<count;i++)for(let j=0;j<rings;j++)for(let k=0;k<sides;k++){
+        const a=(i*rings+j)*sides+k,b=(i*rings+j)*sides+(k+1)%sides;
+        if(j<rings-1)index.push(a,b,a+sides,b,b+sides,a+sides);
+        if(tint){
+          const c=tint(i,j,k);
+          color.setXYZ(a,c.r,c.g,c.b)
+        }
+      }
+      g.setAttribute('position',coord);g.setAttribute('normal',normal);g.setIndex(index);
+      if(tint)g.setAttribute('color',color);
+      const mesh=add(g,material,0,0,0,owner);mesh.frustumCulled=false;mesh.name=name;
+      const nx=V(),ny=V(),tangent=V(),radial=V();
+      function ring(i,j,p,forward,r,cosSlope=1,sinSlope=0,vertical=1){
+        tangent.copy(forward).normalize();
+        if(!j)nx.copy(Math.abs(tangent.x)>.91?commonY:commonX);
+        nx.addScaledVector(tangent,-nx.dot(tangent));
+        if(nx.lengthSq()<.00001){
+          nx.copy(Math.abs(tangent.y)<.8?commonY:commonZ);nx.addScaledVector(tangent,-nx.dot(tangent))
+        }
+        nx.normalize();ny.crossVectors(tangent,nx).normalize();
+        for(let k=0;k<sides;k++){
+          const [co,si]=angles[k],pt=(i*rings+j)*sides+k;
+          radial.copy(nx).multiplyScalar(co).addScaledVector(ny,si*vertical);
+          coord.setXYZ(pt,p.x+r*radial.x,p.y+r*radial.y,p.z+r*radial.z);
+          radial.normalize().multiplyScalar(cosSlope).addScaledVector(tangent,sinSlope);
+          normal.setXYZ(pt,radial.x,radial.y,radial.z)
+        }
+      }
+      return {mesh,ring,done(){coord.needsUpdate=normal.needsUpdate=true}}
+    }
+    function newPaw(owner,name,isCat){
+      const base=group(0,0,0,owner);base.name=name;
+      const mainColor=new T3.Color(actor.pawColor??0x42404b);
+      const fingertip=new T3.Color(0x8d7e7a);
+      const fingerMesh=tubes(base,name+'-digits',STRANDS,RINGS,SIDES,fur,(_,j)=>{
+        const rim=[.79,.91,.98,1.03,1,.91,1.02,1.025,.95,.95,1,1,1,1,1][j];
+        return digitColor.copy(mainColor).lerp(fingertip,.66*ease((j-2)/9)).multiplyScalar(rim)
+      });
+      // A tapered carpus under the cuff, a curved metacarpal fan, and four
+      // soft knuckle ridges. Their orientation follows the instrument's plane.
+      const neck=name.endsWith('-fret'),keys=name.startsWith('piano-');
+      const left=name==='piano-left';
+      const palm=add(shape('player-dorsum-'+name,()=>{
+        const g=new T3.SphereGeometry(1,48,30),p=g.attributes.position;
+        const sq=(v,n)=>Math.sign(v)*Math.pow(Math.abs(v),n);
+        for(let i=0;i<p.count;i++){
+          const a=p.getX(i),b=p.getY(i),c=p.getZ(i);
+          const u=sq(a,.81),v=sq(keys?c:neck?b:-b,.89),w=sq(keys?b:c,.82);
+          const towardThumb=keys?(left?-u:u):u;
+          const flap=Math.exp(-((v-.48)**2)/.235);
+          const lobe=(1-Math.cos(u*13.4))*.5*flap;
+          const arch=.086*(1-u*u)-.023*Math.cos(u*8.2);
+          const width=1+.104*v+.034*flap-.126*(1-times(-.91,-.12,v));
+          const X=u*width+.054*(1-v*v)*(keys?(left?-1:1):1);
+          const Y=v*(.98+.045*lobe)+.046*towardThumb+.056*flap;
+          const Z=w*(.872+.056*lobe+.08*flap+.135*(1-ease(1-towardThumb)))+
+            arch+.112*v+.031*lobe+(neck?.115*v:0);
+          if(keys)p.setXYZ(i,X,Z,Y);
+          else p.setXYZ(i,X,neck?Y:-Y,Z)
+        }
+        g.computeVertexNormals();return g
+      }),isCat?knuckleSkin:pandaSkin,0,0,0,base);
+      palm.name=name+'-palm';
+      const splines=Array.from({length:5},()=>({p:V(),axis:V(),dir:V()}));
+      const fMeta=[];
+      for(let i=0;i<5;i++){
+        const ref=group(0,0,0,base);ref.name=name+'-tip-'+i;
+        fMeta.push(ref)
+      }
+      // Three phalanges with unequal lengths in a moving flexion plane. The
+      // measured pad stays on the key/string. Flexion takes up unused reach, so
+      // a resting finger folds toward the palm rather than contracting like a spring.
+      const e1=V(),e2=V(),kn=V(),dip=V(),L=V(),R=V(),T0=V(),T1=V(),T2=V();
+      const template=keys?[.128,.158,.165,.156,.135]:neck?[.191,.192,.183,.166,.197]:[.135,.143,.132,.117,.134];
+      const profile=[1.45,1.42,1.235,1.184,1.203,1.149,1.11,1.082,1.107,1.023,1.015,1];
+      const slices=[0,.132,.253,.331,.409,.496,.587,.661,.741,.821,.91,1];
+      function finger(i,start,midA,midB,end,r){
+        const {p,axis,dir}=splines[i];
+        e1.subVectors(end,start);
+        const d=Math.max(.0001,e1.length());e1.multiplyScalar(1/d);
+        // The back of a keyboard hand faces upwards; fretting fingers must
+        // clear the front of the neck and the thumb wraps around its back.
+        if(keys)e2.set(i===0?(left?.23:-.23):.013,1,i===0?.14:.54);
+        else if(neck)e2.set((1.48-i)*.088-.11,i===4?-.31:-.11,i===4?-1:1);
+        else if(i===4)e2.subVectors(midA,start).add(T0.subVectors(midB,end));
+        else e2.set(.065,-.29,1);
+        e2.addScaledVector(e1,-e1.dot(e2));
+        if(e2.lengthSq()<.0001)e2.copy(commonX).addScaledVector(e1,-e1.x);
+        e2.normalize();
+        const l0=template[i],length=clamp(l0+.12*(d-.74*l0),d*1.025,d*1.78);
+        const f=d/length;
+        // Solve cos(theta) for the three successive segment directions
+        // theta / 0 / -theta. The first bone is longer than the last.
+        const cosA=clamp((Math.sqrt(Math.max(0,.4352*.4352-4*.43*(.1348-f*f)))-.4352)/.86,0,1);
+        const A=Math.acos(cosA),tilt=Math.atan2(.18*Math.sin(A),.32+.68*cosA);
+        const d1=.43*length,d3=.25*length;
+        kn.copy(start).addScaledVector(e1,d1*Math.cos(A-tilt)).addScaledVector(e2,d1*Math.sin(A-tilt));
+        dip.copy(end).addScaledVector(e1,-d3*Math.cos(A+tilt)).addScaledVector(e2,d3*Math.sin(A+tilt));
+        T0.subVectors(kn,start);T1.subVectors(dip,kn);T2.subVectors(end,dip);
+        for(let j=0;j<=11;j++){
+          const u=slices[j];
+          if(u<.30){p.copy(start).addScaledVector(T0,u/.43);axis.copy(T0)}
+          else if(u<=.56){
+            const a=(u-.30)/.26,b=1-a;
+            L.copy(kn).addScaledVector(T0,-.13/.43);R.copy(kn).addScaledVector(T1,.13/.32);
+            p.copy(L).multiplyScalar(b*b).addScaledVector(kn,2*b*a).addScaledVector(R,a*a);
+            axis.copy(T0).multiplyScalar(b/.43).addScaledVector(T1,a/.32)
+          }else if(u<.64){p.copy(kn).addScaledVector(T1,(u-.43)/.32);axis.copy(T1)}
+          else if(u<=.86){
+            const a=(u-.64)/.22,b=1-a;
+            L.copy(dip).addScaledVector(T1,-.11/.32);R.copy(dip).addScaledVector(T2,.11/.25);
+            p.copy(L).multiplyScalar(b*b).addScaledVector(dip,2*b*a).addScaledVector(R,a*a);
+            axis.copy(T1).multiplyScalar(b/.32).addScaledVector(T2,a/.25)
+          }else{p.copy(end).addScaledVector(T2,(u-1)/.25);axis.copy(T2)}
+          if(j<3){
+            // Blend the heel of the first phalanx below the dorsal surface.
+            const u=j===0?1:j===1?.47:.114;
+            p.lerp(palm.position,u*.245)
+          }
+          fingerMesh.ring(i,j,p,axis,profile[j]*r)
+        }
+        dir.copy(T2).normalize();
+        for(let j=12;j<RINGS;j++){
+          const theta=(j-11)*PI/6;
+          p.copy(end).addScaledVector(dir,r*Math.sin(theta));
+          fingerMesh.ring(i,j,p,dir,Math.max(.00012,r*Math.cos(theta)),Math.cos(theta),Math.sin(theta))
+        }
+        fMeta[i].position.copy(end);fMeta[i].userData.radius=r
+      }
+      return {root:base,palm,finger,tips:fMeta,done:fingerMesh.done}
+    }
+    // A smooth path from shoulder to elbow and sleeve to wrist, independent of body sway.
+    function sleeve(actor,base,side,name,isCat){
+      const jacket=actor.sleeveMaterial??knit(0x435656),hem=paint(0x233237,.22);
+      const fabric=group(0,0,0,actor.torso);fabric.name=name+'-arm';
+      const shoulder=V(side*.38,.385,.031),pole=V(...(isCat?(side<0?[-.93,-.16,-.23]:[.4,-1,-.15]):[side*.68,-1,-.24]));
+      const sleeveGeo=shape('player-sleeve',()=>new T3.CylinderGeometry(.142,.121,1,18));
+      const elbowGeo=shape('player-forearm',()=>new T3.CylinderGeometry(.12,.09,1,18));
+      const upper=add(sleeveGeo,jacket,0,0,0,fabric);
+      const lower=add(elbowGeo,jacket,0,0,0,fabric);
+      const shoulderHead=oval(fabric,shoulder.x,shoulder.y,shoulder.z,.141,.142,.144,jacket);
+      const elbowCap=oval(fabric,0,0,0,.122,.122,.122,jacket);
+      const cuff=group(0,0,0,fabric);
+      cyl(.105,.066,hem,0,.039,0,cuff,24);
+      cyl(.108,.011,isCat?paint(0xd5a774):paint(0x677089),0,.07,0,cuff,24);
+      cyl(.094,.031,isCat?cream:INK,0,.001,0,cuff,24);
+      oval(cuff,side*.081,.035,.068,.017,.017,.011,gold);
+      const wristLink=oval(fabric,0,0,0,.075,.082,.075,isCat?knuckleSkin:pandaSkin);
+      const elbow=V(),armAxis=V(),wrist=V(),perp=V(),pose=new T3.Matrix4();
+      const radius=.377;
+      const orient=(mesh,a,b)=>{
+        armAxis.subVectors(b,a);mesh.scale.y=armAxis.length()+.006;
+        mesh.position.copy(a).lerp(b,.5);mesh.quaternion.setFromUnitVectors(negY,armAxis.normalize())
+      };
+      return function move(localWrist){
+        actor.torso.updateWorldMatrix(true,false);base.updateWorldMatrix(true,false);
+        pose.copy(actor.torso.matrixWorld).invert().multiply(base.matrixWorld);
+        wrist.copy(localWrist).applyMatrix4(pose);
+        armAxis.subVectors(wrist,shoulder);
+        const length=armAxis.length();armAxis.normalize();
+        perp.copy(pole).addScaledVector(armAxis,-pole.dot(armAxis)).normalize();
+        elbow.copy(shoulder).lerp(wrist,.5).addScaledVector(perp,Math.sqrt(Math.max(.007,radius*radius-length*length*.25)));
+        if(side<0){
+          // The strumming forearm rests over the upper edge instead of cutting through the bout.
+          elbow.set(-.552+.29*(localWrist.x+.48),acoustic?.499:hollow?.478:.448,.161+.063*localWrist.y).applyMatrix4(pose)
+        }
+        orient(upper,shoulder,elbow);orient(lower,elbow,wrist);
+        elbowCap.position.copy(elbow);cuff.position.copy(wrist);cuff.quaternion.copy(lower.quaternion);
+        wristLink.position.copy(wrist).lerp(elbow,.061);
+        wristLink.quaternion.copy(lower.quaternion);
+        shoulderHead.position.copy(shoulder)
+      }
+    }
+    const pluck=newPaw(instrument,'guitar-pick',true),fret=newPaw(instrument,'guitar-fret',true);
+    const pluckArm=sleeve(actor,instrument,-1,'guitar-strum',true),fretArm=sleeve(actor,instrument,1,'guitar-neck',true);
+    actor.hands.push(pluck.root,fret.root);
+    const wires=tubes(instrument,'six-speaking-strings',6,46,7,paint(acoustic?0xdfbd8c:0xe0ddd2,.48));
+    const opens=[song?40:38,45,50,55,59,64],offsets=[.093,.031,-.031,-.093];
+    const src=(typeof BAND_SCORE!=='undefined'?BAND_SCORE.guitar:[])||[];
+    const groups=[],runs=Array.from({length:6},()=>[]),arpeggios=Array.from({length:5},()=>[]);
+    for(const [t,note,velocity,length] of src){
+      if(![t,note,velocity,length].every(Number.isFinite)||t<limits.start||t>=limits.end)continue;
+      let n=Math.round(note);while(n<opens[0])n+=12;while(n>86)n-=12;
+      let g=groups[groups.length-1];
+      if(!g||t-g.t>.029){g={t,v:0,notes:[]};groups.push(g)}
+      g.v=Math.max(g.v,velocity);
+      if(g.notes.some(e=>e.n===n))continue;
+      g.notes.push({t:g.t,n,v:clamp(velocity,.075,1),end:Math.min(limits.end,t+clamp(length,.048,3.15))})
+    }
+    // Assign a chord to distinct strings, preserving the same position where the actual
+    // voicing allows it. The lower voice and the highest melody take precedence.
+    const initial={t:-8,cx:.556,stops:[],voicing:[],v:0,first:2,last:2,dir:1,spread:0,end:-8};
+    let before=initial;
+    for(let k=0;k<groups.length;k++){
+      const g=groups[k],loud=[...g.notes].sort((a,b)=>b.v-a.v).slice(0,6).sort((a,b)=>a.n-b.n);
+      const gap=g.t-before.t;
+      let bestCost=1e5,voicing=[],cx=before.cx;
+      function fit(i,last,res,cost,lo,hi,held){
+        if(cost>=bestCost)return;
+        if(i>=loud.length){
+          if(!res.length)return;
+          const pressed=res.filter(n=>n.fret>0);
+          const mid=pressed.length?(Math.max(...pressed.map(n=>n.x))+Math.min(...pressed.map(n=>n.x)))*.5:before.cx;
+          const center=clamp(mid,.016,.801),dist=Math.abs(before.cx-center);
+          const shift=gap>.7?dist*.75:dist*2.4+dist*dist*2.5;
+          const value=cost+shift+.14*Math.max(0,hi-lo-2)**2;
+          if(value<bestCost){bestCost=value;voicing=res.slice();cx=center}
+          return
+        }
+        const e=loud[i];
+        for(let s=last+1;s<6;s++){
+          const f=e.n-opens[s];
+          if(f<0||f>22)continue;
+          const l=f?Math.min(lo,f):lo,h=f?Math.max(hi,f):hi;
+          if(h-l>5||f&&held>=4)continue;
+          const x=f?fretX(f)+Math.min(.021,(fretX(f-1)-fretX(f))*.31):nut;
+          const stay=before.voicing.some(n=>n.s===s&&n.n===e.n);
+          let local=f?.029*Math.abs(f-(acoustic?3:6))+.067*Math.max(0,f-12):acoustic?.025:.115;
+          if(gap<.28&&before.voicing.some(n=>n.s===s&&n.end>g.t+.055&&!stay))local+=.21;
+          res.push({...e,s,fret:f,x});
+          fit(i+1,s,res,cost+local+(stay?0:.07),l,h,held+(f?1:0));res.pop()
+        }
+        fit(i+1,last,res,cost+1.74+2.5*e.v+(i===0||i===loud.length-1?.8:0),lo,hi,held)
+      }
+      fit(0,-1,[],0,24,0,0);
+      const chord=voicing.slice();
+      // A ringing, picked chord keeps the old left-hand stop until it conflicts with a new one.
+      for(const e of before.stops){
+        if(e.end<g.t+.016||chord.length>=6||chord.filter(n=>n.fret).length>=4)continue;
+        if(chord.some(a=>a.s===e.s||a.n===e.n)||Math.abs(e.x-cx)>.134)continue;
+        chord.push(e)
+      }
+      const stops=chord.filter(n=>n.fret).sort((a,b)=>a.fret-b.fret||a.s-b.s);
+      // Stagger fingers that share one fret. Leave clearance between adjacent pads while
+      // keeping each contact between the two wire crowns.
+      for(let start=0;start<stops.length;){
+        let end=start+1;
+        while(end<stops.length&&stops[end].fret===stops[start].fret)end++;
+        const n=end-start;
+        if(n>1){
+          const f=stops[start].fret,f0=fretX(f),length=fretX(f-1)-f0;
+          const xstep=Math.min(.03,(length-.0045)/(n-1));
+          for(let q=0;q<n;q++){
+            const p=start+q;
+            stops[p]={...stops[p],x:f0+.00225+(n-q-1)*xstep}
+          }
+        }
+        start=end
+      }
+      const arrangements=[[[]],[[0],[1],[2],[3]],[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]],[[0,1,2],[0,1,3],[0,2,3],[1,2,3]],[[0,1,2,3]]];
+      let penalty=1e8,chosen=[];
+      for(const fingers of arrangements[stops.length]){
+        let center=cx;
+        if(fingers.length)center=clamp(stops.reduce((v,n,j)=>v+n.x-offsets[fingers[j]],0)/stops.length,.014,.822);
+        let value=Math.abs(center-before.cx)*.66;
+        for(let j=0;j<fingers.length;j++){
+          const d=Math.abs(stops[j].x-center-offsets[fingers[j]]);
+          value+=d*4.8+Math.max(0,d-.064)*16;
+          const kept=before.stops.find(n=>n.s===stops[j].s&&n.fret===stops[j].fret);
+          if(kept&&kept.finger!==fingers[j])value+=.4
+        }
+        if(value<penalty){penalty=value;chosen=fingers;g.cx=center}
+      }
+      g.stops=stops.map((e,i)=>({...e,finger:chosen[i]}));
+      g.voicing=voicing;
+      g.end=Math.max(g.t+.065,...chord.map(e=>e.end));
+      g.dir=(k&&gap<.289&&before.dir>0)?-1:1;
+      const sweep=voicing.slice().sort((a,b)=>(a.s-b.s)*g.dir);
+      g.first=sweep[0]?.s??2;g.last=sweep[sweep.length-1]?.s??2;
+      const dt=(groups[k+1]?.t??g.t+.4)-g.t;
+      g.spread=clamp(.0095*Math.abs(g.last-g.first),0,Math.min(.042,dt*.36));
+      const order=[4,0,1,2,3],fingerMap=new Map();
+      if(acoustic){
+        // Preserve thumb-to-ring order across the chord, even when two bass strings
+        // are attacked together. A multi-string pinch needs distinct contact points.
+        const chordOrder=voicing.slice().sort((a,b)=>a.s-b.s);
+        let last=-1;
+        for(const [j,note] of chordOrder.entries()){
+          const wanted=Math.max(0,note.s-2);
+          const digit=clamp(wanted,last+1,Math.max(last+1,order.length-chordOrder.length+j));
+          fingerMap.set(note,order[Math.min(4,digit)]);last=digit
+        }
+      }
+      for(const note of sweep){
+        const digit=acoustic?fingerMap.get(note):0;
+        note.digit=digit;note.dir=g.dir;
+        note.t=g.t+(acoustic?.002*Math.abs(note.s-g.first):g.spread*Math.abs(note.s-g.first)/Math.max(1,Math.abs(g.last-g.first)));
+        note.pluck=acoustic?(digit===4?-.228:-.274-.038*digit):-.326;
+        runs[note.s].push(note);arpeggios[digit].push(note)
+      }
+      g.prepare=g.t-Math.min(.11+.27*Math.abs(g.cx-before.cx),gap*.76);
+      g.settle=g.t-Math.min(.021,.13*gap);
+      before=g
+    }
+    // A grace note recurring in the following chord can already use that chord's
+    // string. Move during the preceding rest instead of leaping at its resolution.
+    for(let i=groups.length-2;i>=1;i--){
+      const p=groups[i-1],g=groups[i],n=groups[i+1],dt=n.t-g.t;
+      if(g.voicing.length!==1||n.voicing.length<2||dt>.174||Math.abs(n.cx-g.cx)<.134||g.t-p.t<dt*1.64)continue;
+      const note=g.voicing[0],nextStop=n.voicing.find(e=>e.n===note.n);
+      if(!nextStop)continue;
+      const nextPad=n.stops.find(e=>e.n===note.n),old=note.s;
+      if(nextStop.fret&&!nextPad)continue;
+      if(Math.abs(n.cx-p.cx)/(g.t-p.t)>Math.abs(n.cx-g.cx)/dt)continue;
+      if(old!==nextStop.s){
+        runs[old].splice(runs[old].indexOf(note),1);runs[nextStop.s].push(note);runs[nextStop.s].sort((a,b)=>a.t-b.t);
+        const digit=nextStop.s<3?4:nextStop.s-3;
+        arpeggios[note.digit].splice(arpeggios[note.digit].indexOf(note),1);
+        note.digit=digit;note.pluck=acoustic?(digit===4?-.228:-.274-.038*digit):-.326;
+        arpeggios[digit].push(note);arpeggios[digit].sort((a,b)=>a.t-b.t)
+      }
+      g.first=g.last=note.s=nextStop.s;note.x=nextPad?.x??nextStop.x;note.fret=nextStop.fret;
+      g.cx=n.cx;g.stops=nextPad?[{...note,finger:nextPad.finger}]:[];
+      g.prepare=g.t-Math.min(.123+.39*Math.abs(g.cx-p.cx),(g.t-p.t)*.83);
+      n.prepare=n.t-Math.min(.112,dt*.76)
+    }
+    // Finish the last picked string of the previous chord before releasing its stops.
+    // This also applies to upstrokes whose lowest string sounds last.
+    for(let k=1;k<groups.length;k++){
+      const g=groups[k];
+      for(const note of groups[k-1].voicing)g.prepare=Math.max(g.prepare,note.t+.002)
+    }
+    // Low-pass only the carpus. A fretting finger can reach ahead while the
+    // heavier hand is still moving; the sounding contacts remain exact.
+    const wristAt=t=>{
+      const k=at(groups,t-.045),a=groups[k]??initial;
+      let x=a.cx,last=x;
+      for(let i=k+1;i<groups.length;i++){
+        const b=groups[i];if(b.prepare-.056>=t)break;
+        x+=(b.cx-last)*times(b.prepare-.056,b.settle+.036,t);last=b.cx
+      }
+      return x
+    };
+    for(const [j,g] of groups.entries()){
+      const p=groups[j-1]??initial;
+      g.flex=clamp((Math.abs(g.cx-p.cx)+.016*g.stops.filter(n=>!p.stops.some(m=>n.s===m.s&&n.fret===m.fret)).length)*6.5);
+      g.press=g.stops.length?g.stops.reduce((v,n)=>v+strY(n.s,n.x),0)/g.stops.length:0
+    }
+    actor.instrumentLook=t=>{
+      if(!Number.isFinite(t)||t<0)return {x:0,y:0,weight:0};
+      let total=0,goal=0,peak=0;
+      for(let k=at(groups,t+.45);k>=0&&groups[k].t>=t-.93;k--){
+        const e=groups[k],d=t-e.t,w=times(-.42,-.11,d)*(1-times(.18,.89,d))*(.47+.36*e.v);
+        total+=w;goal+=w*e.cx;peak=Math.max(peak,w)
+      }
+      return {x:total>.005?.065+.91*goal/total:0,y:-.788,weight:Math.min(.87,peak+.067*total)}
+    };
+    const pickShape=[[-.036,.022],[-.044,.057,-.005,.068,.026,.051],[.057,.039,.012,-.002,0,-.007],[-.01,-.009,-.027,.002,-.036,.022]];
+    const pick=plate(pickShape,paint(0xf49f52,.22),0,.006,.0014,instrument);pick.name='tortoise-pick';pick.visible=!acoustic;
+    // For each note, set the fret crown, the contact point and the saddle in the same frame.
+    function play(absoluteTime){
+      const t=absoluteTime??-6,k=at(groups,t),prev=groups[k]??initial,next=groups[k+1];
+      const w=next?times(next.prepare,next.settle,t):0,b=next??prev;
+      const lift=Math.sin(Math.PI*w)*(b.flex??0);
+      const cx=.25*wristAt(t-.024)+.5*wristAt(t)+.25*wristAt(t+.024);
+      const turn=clamp((wristAt(t+.041)-wristAt(t-.041))*2.6,-.36,.36);
+      const reach=mix(prev.press??0,b.press??0,w);
+      const pressure=Array(6).fill(null),ends=[];
+      for(let i=0;i<4;i++){
+        const a=prev.stops.find(e=>e.finger===i),c=b.stops.find(e=>e.finger===i);
+        const same=a&&c&&a.s===c.s&&a.fret===c.fret&&a.end+.087>=b.prepare;
+        const hold=e=>e?1-times(e.end+.015,e.end+.089,t):0;
+        const u=next?clamp((t-b.prepare)/Math.max(.001,b.settle-b.prepare)):0;
+        const wa=hold(a)*(same?1:1-times(0,.5,u)),wb=hold(c)*(same?times(.01,.62,u):times(.5,1,u));
+        const e=wb>wa?c:a,force=same?clamp(wa+wb):Math.max(wa,wb);
+        const stayA=hold(a),stayB=hold(c),idleX=cx+offsets[i]*.92-.008+.022*turn;
+        const idleY=[-.019,-.012,-.021,-.043][i]+.36*reach;
+        const position=mix(prev.cx,b.cx,w);
+        const off=idleX-cx;
+        const lateral=mix(mix(off,a?a.x-prev.cx:off,stayA),mix(off,c?c.x-b.cx:off,stayB),w);
+        const anchor=.69+.31*force;
+        const x=lateral+mix(cx,position,anchor);
+        const y=mix(mix(idleY,a?strY(a.s,a.x):idleY,stayA),mix(idleY,c?strY(c.s,c.x):idleY,stayB),w);
+        if(e&&force>.0001)pressure[e.s]={e,force};
+        ends.push({x,y,e,force})
+      }
+      function height(s,x){
+        const q=pressure[s],rest=strZ(x);if(!q)return rest;
+        const {e,force}=q,crown=fretX(e.fret),z=.1214+gauge(s),contact=.116+gauge(s);
+        let held;
+        if(x<=crown)held=mix(.144,z,clamp((x-saddle)/(crown-saddle)));
+        else if(x<=e.x)held=mix(z,contact,(x-crown)/(e.x-crown));
+        else held=mix(contact,.134,clamp((x-e.x)/(nut-e.x)));
+        return mix(rest,held,force)
+      }
+      const palmY=-.141-.005*lift+.235*reach;
+      fret.palm.position.set(cx+.01,palmY,.105+.007*lift);fret.palm.scale.set(.115,.074,.072);
+      fret.palm.rotation.set(.22+.43*reach,-.13+turn*.47,.148+.19*turn);
+      fretArm(V(cx+.04-.046*turn,palmY-.05,.044));
+      fret.finger(4,V(cx+.046,palmY,.066),V(cx+.033,-.114,-.055),V(cx+.026,-.013,-.046),V(cx+.048+.013*turn,.047+.117*reach,-.017),.025);
+      // Hold playing fingers fixed. Relaxed neighbours make room horizontally
+      // or arch further out instead of crossing a finger on the next string.
+      for(const [f,q] of ends.entries()){
+        const adjacent=ends.some((u,j)=>j!==f&&u.e&&q.e&&u.e.fret===q.e.fret&&Math.abs(u.e.s-q.e.s)===1);
+        const r=q.r=.0162-.00039*f-(adjacent?.00086*q.force:0);
+        q.z=mix(.174+.01*lift+.003*f,.116+2*gauge(q.e?.s??2)+r,q.force)
+      }
+      for(let pass=0;pass<4;pass++)for(let f=0;f<3;f++){
+        const p=ends[f],q=ends[f+1],dy=p.y-q.y,dz=p.z-q.z;
+        const gap=Math.sqrt(Math.max(.010**2,(p.r+q.r+.001)**2-dy*dy-dz*dz));
+        const delta=gap-(p.x-q.x);
+        if(delta<=0||gap===0)continue;
+        const a=(1-p.force)**2,b=(1-q.force)**2;
+        if(a+b<.005)continue;
+        p.x+=delta*a/(a+b);q.x-=delta*b/(a+b)
+      }
+      for(let f=0;f<4;f++){
+        const {e,x,y,z,r,force}=ends[f],startX=cx+offsets[f]*.742+.013+.007*turn;
+        fret.finger(f,V(startX,palmY+.028+.14*offsets[f]+.007*force,.145+.004*f/3),V(startX,palmY+.042,.218+.018*f),V(x+.23*(startX-x),y-.009,.226+.013*lift+.012*f),V(x,y,z),r);
+        Object.assign(fret.tips[f].userData,{contact:force,midi:force>.76?e.n:-1,string:e?.s??-1,fret:e?.fret??-1})
+      }
+      fret.done();
+      // Connect strokes with a Hermite recovery. On short alternations the pick travels
+      // directly between the two sounding strings, with no snap back to a home pose.
+      const d=t-prev.t,pWidth=prev.spread,u=mix(prev.first,prev.last,clamp(d/Math.max(.00001,pWidth)));
+      const aTime=prev.t+pWidth,gap=(next?.t??t+2)-aTime;
+      const short=next&&prev!==initial&&gap<.32;
+      const enter=next?times(next.t-.151,next.t,t):0,leave=1-times(aTime,aTime+.165,t);
+      let pickY=.06,pickZ=.197,dir=0,drag=0,active=0,s0=u;
+      if(prev!==initial&&d<=pWidth){
+        pickY=strY(u,-.326);pickZ=height(Math.round(u),-.326)+.002;
+        dir=prev.dir;active=drag=1
+      }else if(short){
+        const blend=clamp((t-aTime)/gap),u1=1-blend,smooth=ease(blend);
+        dir=mix(prev.dir,next.dir,smooth);
+        const tangent=Math.min(.209,gap*2.31);
+        pickY=mix(strY(prev.last,-.326),strY(next.first,-.326),smooth)
+          +tangent*blend*u1*(next.dir*blend-prev.dir*u1);
+        const arc=Math.sin(PI*blend);
+        pickZ=mix(height(prev.last,-.326),height(next.first,-.326),smooth)+.002+Math.min(.043,.331*gap)*arc;
+        active=1-.49*arc;drag=1-times(0,.026,Math.min(t-aTime,next.t-t));
+        s0=mix(prev.last,next.first,smooth)
+      }else if(next&&enter>0){
+        const p=clamp((next.t-t)/.151);
+        dir=next.dir;s0=next.first;active=enter;
+        pickY=mix(.06,strY(s0,-.326),enter)+next.dir*.24*p*(1-p)**2;
+        pickZ=mix(.197,height(s0,-.326)+.002,1-times(0,.063,next.t-t));
+        drag=1-times(0,.026,next.t-t)
+      }else if(prev!==initial&&leave>0){
+        const p=clamp((t-aTime)/.165);
+        dir=prev.dir;s0=prev.last;active=leave;
+        pickY=mix(.06,strY(s0,-.326),leave)-prev.dir*.245*p*(1-p)**2;
+        pickZ=mix(.197,height(s0,-.326)+.002,1-times(0,.064,t-aTime));
+        drag=1-times(0,.026,t-aTime)
+      }
+      const ready=Math.max(prev!==initial?1-times(aTime+.058,aTime+.27,t):0,enter);
+      const floating=acoustic?.116+.006*active+.144*pickY:.119+.589*pickY;
+      const handX=(acoustic?-.353:-.413)+.023*pickY+.005*dir*active,handY=floating+.008*(1-ready);
+      const liftZ=.221+.16*(pickZ-.149);
+      pluck.palm.position.set(handX,handY,liftZ);pluck.palm.scale.set(.093,.07,.064);
+      pluck.palm.rotation.set(.248-.62*pickY,-.13+.08*dir*active,.255+(acoustic?.04:.105)*active*dir+.61*pickY);
+      pluckArm(V(handX-.067,handY+.048-.21*pickY,liftZ-.013));
+      pick.position.set(-.326,pickY,pickZ+.0041);pick.rotation.set(.81+.105*active*dir,.038*dir*active,.135+.15*active*dir);
+      for(let f=0;f<5;f++){
+        const thumb=f===4,rad=thumb?.023:.019,baseX=handX+(thumb?.068:.056-f*.038),baseY=handY+(thumb?.017:-.021-.006*f);
+        let x=baseX+.008,y=handY-.104+.005*f,z=.215-.004*f,amount=0,s=-1;
+        if(acoustic){
+          const row=arpeggios[f],n=at(row,t),prevN=row[n],future=row[n+1];
+          const which=future&&t>=future.t-Math.min(.097,(future.t-(prevN?.t??future.t-.4))*.52)?n+1:n;
+          const event=row[which];
+          x=thumb?-.228:-.274-.038*f;
+          if(thumb){y=.07;z=.189}else{y=[.006,-.015,-.036,-.014][f]+.11*pickY;z=.196+.008*f}
+          if(event){
+            const offset=t-event.t,lead=Math.min(.097,(event.t-(row[which-1]?.t??event.t-.4))*.52);
+            const end=Math.min(.13,((row[which+1]?.t??event.t+.37)-event.t)*.47);
+            const approach=times(-lead,-.002,offset)*(1-times(.002,end,offset));
+            const recoil=times(0,Math.min(.05,end),offset);
+            s=event.s;amount=approach*(1-times(0,.019,offset));
+            y=mix(y,strY(s,x)+(thumb?-1:1)*(.031*recoil-.009*(1-times(-.05,0,offset))),approach);
+            z=mix(z,height(s,x)+gauge(s)+rad+.042*recoil,approach)
+          }
+        }else if(thumb||f===0){
+          x=pick.position.x+(thumb?.012:-.016);y=pickY+(thumb?.039:.036);z=pickZ+(thumb?.056:.023);
+          amount=drag;s=Math.round(s0)
+        }else {
+          x=-.35-.042*f+.006*pickY;y-=.013-.005*active-.003*(f-2)-.007*dir*active;z+=.005+.007*f
+        }
+        pluck.finger(f,V(baseX,baseY,liftZ+.006),V(baseX+.012,baseY-.060,.274),V(x,y+.008,z+.049),V(x,y,z),rad);
+        Object.assign(pluck.tips[f].userData,{contact:amount,string:s})
+      }
+      pluck.done();
+      const p=V(),axis=V();
+      for(let s=0;s<6;s++){
+        const notes=runs[s],i=at(notes,t),event=notes[i],hold=pressure[s];
+        const stop=hold?fretX(hold.e.fret):nut,age=event?t-event.t:10;
+        const pickX=event?.pluck??-.326;
+        const amplitude=event&&t<event.end?.0042*event.v*Math.exp(-age*8)*Math.sin(age*2*PI*10.7)*(1-times(event.end-.039,event.end,t)):0;
+        const points=[saddle,pickX,stop,hold?.e.x??nut,nut];
+        const divs=[0,8,35,38,45];
+        axis.set(1,-(.5-s/5)*.052/scale,-.01/scale);
+        for(let j=0,part=0;j<46;j++){
+          if(j>divs[part+1])part++;
+          const u=(j-divs[part])/(divs[part+1]-divs[part]);
+          const x=mix(points[part],points[part+1],u),f=clamp((x-saddle)/(stop-saddle));
+          p.set(x,strY(s,x)+amplitude*Math.sin(PI*f),height(s,x));
+          wires.ring(s,j,p,axis,gauge(s))
+        }
+      }
+      wires.done()
+    }
+    play(null);return play
+  }
+  // End guitar performance.

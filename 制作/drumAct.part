@@ -1,0 +1,492 @@
+  // Stage-local drum performance. All positions are in the kit's own coordinates.
+  // The stick bead is constrained to the playing surface at an onset. During recovery
+  // the stick rotates in the grip. The elbows then solve towards the resulting wrists.
+  function setupDrumAct(actor,kit,discs,bassDrum,room){
+    const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+    const smooth=x=>{x=clamp(x);return x*x*(3-2*x)},mix=(a,b,w)=>a+(b-a)*w;
+    const L=.803, bead=.0275,Y=V(0,1,0);
+    const silky=knit(0x6f262b),thread=paint(0xba7861,.17),ribbon=knit(0x302431);
+    const skin=paint(0xd89d78,.015),nail=paint(0xf4c3a6,.04),pants=knit(0x24212e,.003);
+    const brass=paint(0xcfaa6b,.53),shale=paint(0x272330,.36),ash=paint(0xb87542,.1);
+    const maple=paint(0xf0ce97,.12),felt=paint(0xd7c8ae),rubber=paint(0x17171d);
+    const rig=group(0,0,0,kit);rig.name='drums-actions';
+    const cache=new Map();
+    function curve(parent,pts,r,mat){
+      const path=new T.CatmullRomCurve3(pts.map(p=>V(...p)));
+      return add(new T.TubeGeometry(path,12,r,8,false),mat,0,0,0,parent)
+    }
+    function conic(parent,ra,rb,length,mat,x,y,z){
+      const key=ra+':'+rb+':'+length;
+      if(!cache.has(key))cache.set(key,new T.CylinderGeometry(ra,rb,length,20));
+      return add(cache.get(key),mat,x,y,z,parent)
+    }
+    function jointSegment(name,start,end,mat,cuff){
+      const g=group(0,0,0,rig);g.name=name;
+      // Separate fabric, band and skin along the axis. Never nest near-coplanar
+      // cones: their facets used to break through the cuffs and socks in motion.
+      const arm=name.startsWith('drum-elbow'),hem=arm?.717:.771,finish=arm?.845:.908;
+      const outline=shape('drum-tailored-'+start,()=>new T.LatheGeometry(
+        (cuff?[[0,-.26],[start*.56,-.206],[start*.91,-.109],[start,.01],
+          [start*.994,.115],[start*1.032,.16],[start*.958,.198],[start*1.014,.24],
+          [start*.979,.29],[end*1.089,hem-.066],[end*1.127,hem-.022],[end*1.087,hem],[0,hem]]:
+          [[0,-.296],[start*.57,-.247],[start*.893,-.142],[start,.018],[start*.997,.21],
+          [end*1.064,.68],[end,.946],[end*.957,1.012],[end*.78,1.117],[0,1.174]])
+          .map(v=>new T.Vector2(...v)),24));
+      add(outline,mat,0,0,0,g);
+      if(cuff){
+        conic(g,end*1.013,end*1.092,finish-hem+.008,cuff,0,(hem+finish)/2,0);
+        cyl(end*1.093,.012,thread,0,hem+.024,0,g,24);
+        cyl(end*1.048,.014,thread,0,finish-.022,0,g,24);
+        if(arm){
+          const wristShape=shape('drum-wrist',()=>new T.LatheGeometry(
+            [[0,finish-.014],[.067,finish-.014],[.057,.949],[.056,1.013],
+              [.041,1.082],[.025,1.113],[0,1.126]].map(v=>new T.Vector2(...v)),24));
+          add(wristShape,skin,0,0,0,g)
+        }else{
+          conic(g,end*.868,end*.915,1.012-finish,ivory,0,(finish+1.006)/2,0)
+        }
+      }
+      return g
+    }
+    // Closed rings share vertices around the seam. Rounded finger ends and
+    // knuckles are part of the same skin, without loose spheres at each joint.
+    function skinSurface(parent,id,rows,sides,point){
+      const geo=shape('drum-skin-'+id,()=>{
+        const p=[],uv=[],indices=[];
+        for(let j=0;j<=rows;j++)for(let i=0;i<sides;i++){
+          p.push(...point(j,i*tau/sides));uv.push(i/sides,j/rows);
+          if(j===rows)continue;
+          const a=j*sides+i,b=j*sides+(i+1)%sides;
+          indices.push(a,b,a+sides,b,b+sides,a+sides)
+        }
+        const g=new T.BufferGeometry();
+        g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+        g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+        g.setIndex(indices);g.computeVertexNormals();return g
+      });
+      add(geo,skin,0,0,0,parent)
+    }
+    function digit(parent,id,pts,r){
+      const path=new T.CatmullRomCurve3(pts.map(p=>V(...p))),N=14;
+      const frames=path.computeFrenetFrames(N,false);
+      skinSurface(parent,id,N+5,12,(j,t)=>{
+        const i=Math.min(j,N),a=Math.max(0,j-N)*PI/10;
+        const w=r*(1.065-.128*i/N+.045*Math.sin(3*PI*i/N))*Math.cos(a);
+        return path.getPointAt(i/N).addScaledVector(frames.tangents[i],r*.936*Math.sin(a))
+          .addScaledVector(frames.normals[i],w*Math.cos(t))
+          .addScaledVector(frames.binormals[i],w*Math.sin(t)).toArray()
+      })
+    }
+    function buildArm(k){
+      const upper=jointSegment('drum-shoulder-'+k,.135,.118,silky);
+      const lower=jointSegment('drum-elbow-'+k,.117,.092,silky,ribbon);
+      const grip=group(0,0,0,rig);grip.name='drum-grip-'+k;
+      const stick=group(0,0,0,grip);stick.name='drum-stick-'+k;
+      const butt=-.147;
+      const profile=[[.001,butt],[.015,butt+.004],[.021,butt+.012],[.022,.30],[.021,.475],[.016,.622],[.012,.699],[.010,.752],[.013,.773],[.019,.78]];
+      const stickShape=shape('maple-shaft-live',()=>new T.LatheGeometry(profile.map(v=>new T.Vector2(...v)),16));
+      add(stickShape,maple,0,0,0,stick).rotation.x=PI/2;
+      for(const [z,len,col] of [[-.124,.011,shale],[-.111,.005,brass],[.16,.032,ash],[.202,.013,wine],[.233,.01,wine]]){
+        cyl(.0229,len,col,0,0,z,stick,16).rotation.x=PI/2
+      }
+      const tip=oval(stick,0,0,L,bead,bead,bead,maple);tip.name='drum-bead-'+k;
+      // The shaft is the fulcrum. Model the heel of the palm to one side
+      // of it, leaving the butt exposed in the channel next to the wrist.
+      const palm=[[-.209,0,-.103,0,0],[-.191,.002,-.099,.043,.041],
+        [-.162,.007,-.091,.059,.058],[-.126,.015,-.071,.062,.074],
+        [-.098,.022,-.045,.065,.092],[-.076,.029,-.022,.065,.107],
+        [-.049,.042,-.008,.059,.111],[-.029,.053,-.002,.049,.108],
+        [-.009,.063,.001,.041,.105],[.018,.066,.001,.036,.103],
+        [.036,.064,.001,.029,.095],[.049,.061,.002,.019,.077],[.054,.06,.002,0,0]];
+      skinSurface(grip,'palm-'+k,palm.length-1,24,(j,t)=>{
+        const [y,x,z,rx,rz]=palm[j];return [k*x+rx*Math.sin(t),y,z+rz*Math.cos(t)]
+      });
+      const fingers=[];
+      for(let j=0;j<4;j++){
+        const z=[.073,.024,-.024,-.067][j],r=[.023,.024,.022,.0195][j];
+        const f=group(k*.063,.012,z,grip);f.name='drum-finger-'+k+'-'+j;
+        const curl=.004*j,pts=[[.002,-.027,-.005],[.001,.009,-.002],[-.014,.033,0],
+          [-.042,.042,.003],[-.067,.034,.005],[-.085+curl,.017,.006]];
+        for(const p of pts)p[0]*=k;
+        digit(f,'digit-'+k+'-'+j,pts,r);fingers.push(f)
+      }
+      // Thumb opposes the index. Its pad stays on the wood through rebound.
+      digit(grip,'thumb-'+k,[[k*.003,-.102,-.067],[-k*.023,-.069,-.019],
+        [-k*.039,-.043,.027],[-k*.045,-.013,.075]],.031);
+      oval(grip,-k*.072,-.012,.075,.0048,.016,.02,nail).rotation.x=-.49;
+      return {k,grip,stick,tip,upper,lower,fingers}
+    }
+    const arms=[buildArm(-1),buildArm(1)];
+    const stool=group(-.128,0,-1.55,rig);stool.name='drummer-throne';
+    cyl(.045,1.378,steel,0,.762,0,stool);
+    for(const h of [.32,.84,1.41])cyl(.071,.049,shale,0,h,0,stool,16);
+    for(let n=0;n<3;n++){
+      const a=n*tau/3+.374,x=Math.cos(a)*.414,z=Math.sin(a)*.414;
+      rod([0,.562,0],[x,.067,z],.023,steel,stool);
+      oval(stool,x,.062,z,.069,.042,.062,rubber)
+    }
+    cyl(.384,.105,rubber,0,1.443,0,stool,40);
+    oval(stool,0,1.506,0,.401,.093,.401,pants);
+    hoop(.382,.012,thread,0,1.491,0,stool).rotation.x=PI/2;
+    const kickPivot=group(0,.385,-.486,rig);kickPivot.name='kick-beater';
+    rod([0,0,0],[0,.514,0],.013,steel,kickPivot);
+    cyl(.061,.079,felt,0,.514,0,kickPivot).rotation.x=PI/2;
+    cyl(.056,.014,shale,0,.514,-.043,kickPivot).rotation.x=PI/2;
+    const legs=[-1,1].map(k=>{
+      const hat=k<0,unit=group(hat?-.807:0,.058,hat?-1.054:-.486,rig);
+      if(hat){
+        unit.rotation.y=-1.102;
+        box(.189,.026,.531,shale,0,.019,-.233,unit);
+        for(const d of [-1,1])rod([d*.081,.018,.008],[d*.081,.244,.008],.014,steel,unit);
+        rod([-.101,.237,.008],[.101,.237,.008],.018,shale,unit);
+        curve(rig,[[-.807,.303,-1.054],[-.985,.118,-.993],[-1.338,.09,-1.203],[-1.617,.128,-1.363],[-1.656,.388,-1.36]],.016,shale)
+      }
+      const heel=group(0,.048,-.461,unit);heel.name=hat?'hi-hat-pedal':'kick-pedal';
+      box(.164,.03,.431,steel,0,0,.217,heel);
+      for(let j=0;j<8;j++)box(.131,.014,.018,shale,0,.019,.049+j*.047,heel);
+      rod([-.114,.052,-.461],[.114,.052,-.461],.019,shale,unit);
+      const shoe=group(0,.122,.167,heel);
+      oval(shoe,0,-.051,.049,.123,.046,.233,rubber);
+      oval(shoe,0,-.031,.049,.126,.043,.229,ivory);
+      oval(shoe,0,.028,.056,.119,.083,.203,ribbon);
+      oval(shoe,0,.03,.168,.11,.054,.104,ivory);
+      for(let n=0;n<3;n++)rod([-.066,.091,.023+n*.036],[.064,.089,.025+n*.036],.008,ivory,shoe);
+      const linkage=group(0,0,0,unit);
+      cyl(.012,1,steel,0,.5,0,linkage,12);
+      for(let n=1;n<8;n++)cyl(.017,.052,shale,0,n/8,0,linkage,8);
+      return {k,unit,heel,shoe,linkage,upper:jointSegment('drum-thigh-'+k,.158,.137,pants),lower:jointSegment('drum-shin-'+k,.14,.108,pants,ribbon)}
+    });
+    // Merge only rigid siblings belonging to the same articulated part.
+    const groups=[];rig.traverse(g=>{if(g.isGroup)groups.push(g)});
+    for(const g of groups){
+      const bins=new Map();
+      for(const m of g.children){
+        if(!m.isMesh||m.name.startsWith('drum-bead'))continue;
+        if(!bins.has(m.material))bins.set(m.material,[]);
+        bins.get(m.material).push(m)
+      }
+      for(const [mat,list] of bins){
+        if(list.length<2)continue;
+        const p=[],n=[],uv=[],idx=[];
+        for(const mesh of list){
+          mesh.updateMatrix();
+          const geo=mesh.geometry.clone().applyMatrix4(mesh.matrix),base=p.length/3;
+          for(const [dest,src] of [[p,geo.attributes.position],[n,geo.attributes.normal],[uv,geo.attributes.uv]])for(const val of src.array)dest.push(val);
+          for(let q=0;q<(geo.index?geo.index.count:geo.attributes.position.count);q++)idx.push(base+(geo.index?geo.index.getX(q):q));
+          geo.dispose();mesh.removeFromParent()
+        }
+        const geo=new T.BufferGeometry();
+        for(const [name,arr,d] of [['position',p,3],['normal',n,3],['uv',uv,2]])geo.setAttribute(name,new T.Float32BufferAttribute(arr,d));
+        geo.setIndex(idx);add(geo,mat,0,0,0,g)
+      }
+    }
+    rig.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+    // Resting instrument transforms are immutable. Angular impulses can therefore be
+    // sampled in either direction without a simulation reset when a song is scrubbed.
+    const basis=discs.map((g,index)=>({g,index,origin:g.position.clone(),rz:g.rotation.z,hits:[],r:[.677,.737,.484,.453][index]}));
+    const clock=TRACKS[room],score=typeof BAND_SCORE==='undefined'?[]:(BAND_SCORE.drums||[]);
+    const events=score.filter(n=>n[0]>=clock.start-.001&&n[0]<clock.end).sort((a,b)=>a[0]-b[0]);
+    const kickTrack=[],hatTrack=[],strokes=[];
+    for(const [at,kind,volume] of events){
+      const v=clamp(Number(volume??.4),.05,1),e={t:at,kind,v};
+      if(kind==='kick')kickTrack.push(e);
+      else {
+        if(kind==='hat')hatTrack.push(e);
+        strokes.push(e)
+      }
+    }
+    function findAfter(a,t){
+      let l=0,r=a.length;
+      while(l<r){const m=(l+r)>>>1;if(a[m].t<=t)l=m+1;else r=m}
+      return l
+    }
+    function wobble(d,t,rotation){
+      const closure=d.index===2?pedal(t,hatTrack):0;
+      let rx=0,rz=d.rz;
+      for(let n=findAfter(d.hits,t)-1;n>=0;n--){
+        const e=d.hits[n],dt=t-e.t;
+        if(dt>1.25)break;
+        const hat=d.index===2;
+        const amp=hat?.026*(1-closure):e.kind==='ride'?.057:.135;
+        const angle=amp*e.v*Math.sin(dt*(hat?72:34+d.index*3))*Math.exp(-dt*(hat?17:7.6));
+        rx+=angle*e.uz;rz-=angle*e.ux
+      }
+      rotation.set(rx,0,rz);
+      // Account for the thickness of both lips when the clutch closes.
+      return d.origin.y-closure*(.036-.016*d.r)
+    }
+    function discHeight(r,u){
+      const profile=[[0,.121],[.067,.121],[.126,.107],[.171,.073],[.217,.048],[.4,.036],[.66,.019],[.922,.003],[1,0]];
+      for(let i=1;i<profile.length;i++){
+        if(u<=profile[i][0]){
+          const [x,y]=profile[i-1],[z,w]=profile[i];return r*mix(y,w,(u-x)/(z-x))
+        }
+      }
+      return 0
+    }
+    const rotation=new T.Euler();
+    function mark(e,hand,key,surface,target,preferred,cost){
+      const dir=target.clone().sub(preferred).normalize(),wrist=target.clone().addScaledVector(dir,-L);
+      return {t:e.t,v:e.v,kind:e.kind,hand,key,surface,target,wrist,cost,az:Math.atan2(dir.x,dir.z),el:Math.asin(dir.y)}
+    }
+    function options(e,n){
+      const list=[],jitter=.026*Math.sin(12.728*n);
+      function drumHead(hand,key,origin,rotX,rotZ,height,dx,dz,grip,cost){
+        const p=V(dx+jitter,height+bead,dz+jitter*.7).applyEuler(rotation.set(rotX,0,rotZ)).add(origin);
+        list.push(mark(e,hand,key,{origin,rotX,rotZ,height},p,grip,cost))
+      }
+      function cym(hand,index,dx,dz,grip,cost){
+        const d=basis[index],r=Math.hypot(dx,dz),p=V(dx,discHeight(d.r,r/d.r)+bead,dz);
+        const target=p.clone().applyEuler(rotation.set(0,0,d.rz)).add(d.origin);
+        const m=mark(e,hand,'disc-'+index,{d,p},target,grip,cost);
+        m.ux=dx/r;m.uz=dz/r;list.push(m)
+      }
+      if(e.kind==='snare'){
+        drumHead(1,'snare',V(-1.127,1.35,-.801),0,-.058,.1595,.193,.083,V(-.237,1.905,-.886),.037);
+        drumHead(0,'snare',V(-1.127,1.35,-.801),0,-.058,.1595,-.022,.217,V(-.843,1.865,-1.028),.106)
+      }else if(e.kind==='hat'){
+        cym(0,2,.215+jitter,.226,V(-.673,2.04,-1.079),0)
+      }else if(e.kind==='ride'){
+        cym(1,1,-.323+jitter,-.515,V(.671,2.438,-1.097),0)
+      }else if(e.kind==='crash'){
+        cym(0,0,.167+jitter,-.544,V(-1.051,2.469,-.925),n%2?.072:.025);
+        cym(1,1,-.196+jitter,-.614,V(.712,2.451,-1.061),n%2?.043:.083);
+        cym(1,3,-.006+jitter,.348,V(.698,2.663,-1.127),n%4?.378:0)
+      }else{
+        const roll=n%3;
+        drumHead(0,'high-tom',V(-.469,1.951,-.213),-.235,-.088,.245,-.028,-.13,V(-.704,2.216,-1.174),roll===0?0:.082);
+        drumHead(1,'mid-tom',V(.497,1.908,-.213),-.235,.088,.265,-.018,-.161,V(.626,2.226,-1.233),roll===1?0:.088);
+        drumHead(1,'floor-tom',V(1.309,1.11,-.718),0,0,.4245,-.047,-.092,V(.688,1.904,-1.196),roll===2?0:.206)
+      }
+      return list
+    }
+    // Beam search over either hand. A dense fill has to be playable, and a hi-hat
+    // may coincide with the snare but can never occupy the same stick at impact.
+    let states=[{cost:0,last:[null,null],step:null}];
+    for(let n=0;n<strokes.length;n++){
+      const e=strokes[n],choices=options(e,n),next=new Map();
+      const keep=(cost,last,step)=>{
+        const id=last.map(h=>h?h.t+'@'+h.key:'_').join('|');
+        if(!next.has(id)||next.get(id).cost>cost)next.set(id,{cost,last,step})
+      };
+      for(const s of states){
+        keep(s.cost+(e.kind==='hat'?1.5:3.8)+e.v*2.7,s.last,s.step);
+        for(const hit of choices){
+          const prev=s.last[hit.hand],dt=prev?hit.t-prev.t:99;
+          if(dt<.071)continue;
+          const speed=prev?prev.wrist.distanceTo(hit.wrist)/dt:0;
+          const angle=prev?Math.abs(hit.az-prev.az):0;
+          const rebound=Math.max(0,.171-dt)*6.5;
+          const travel=.075*speed*speed+.025*angle*angle/Math.max(.065,dt);
+          const last=s.last.slice();last[hit.hand]=hit;
+          keep(s.cost+hit.cost+travel+rebound,last,{hit,prev:s.step})
+        }
+      }
+      states=Array.from(next.values()).sort((a,b)=>a.cost-b.cost).slice(0,12)
+    }
+    const picked=[];
+    for(let b=states[0].step;b;b=b.prev)picked.push(b.hit);
+    picked.reverse();
+    const streams=[[],[]],idle=[{wrist:V(-.714,2.033,-1.177),az:-.633,el:.191},{wrist:V(-.041,1.927,-.983),az:-1.218,el:-.146}];
+    for(const h of picked){
+      const {d,p}=h.surface;
+      if(d){
+        // Earlier strokes may still have this cymbal rocking. Reproject the target on
+        // the moving bronze instead of always striking a horizontal plane.
+        const cy=wobble(d,h.t,rotation),mark=p.clone().applyEuler(rotation).add(d.origin);
+        mark.y+=cy-d.origin.y;
+        h.wrist.add(mark).sub(h.target);h.target.copy(mark);d.hits.push(h)
+      }
+      streams[h.hand].push(h)
+    }
+    // Let the eyes lead a fill before the head follows. A steady hi-hat pattern
+    // stays peripheral so the drummer can still look at the other performers.
+    const sights=[],lastOn=[null,null];
+    for(const e of picked){
+      const prev=lastOn[e.hand],first=!prev||e.t-prev.t>.815;
+      const shifted=prev&&prev.key!==e.key;
+      lastOn[e.hand]=e;
+      if(!first&&!shifted&&e.kind!=='crash')continue;
+      const high=e.kind==='crash'||e.kind==='ride';
+      const x=clamp((e.target.x+.135)*.633-.091,-.88,.88);
+      const y=high?-.257:e.kind==='tom'?-.584:-.793;
+      const effort=(high?.81:e.kind==='tom'?.72:first?.47:.245)*(.74+.26*e.v);
+      sights.push({t:e.t,x,y,effort})
+    }
+    const gaze={x:0,y:0,weight:0};
+    actor.instrumentLook=t=>{
+      let total=0,gx=0,gy=0,strongest=0;
+      for(let j=findAfter(sights,t+.45)-1;j>=0&&sights[j].t>t-.73;j--){
+        const s=sights[j],d=t-s.t;
+        const w=s.effort*smooth((d+.45)/.282)*(1-smooth((d-.087)/.643));
+        total+=w;gx+=s.x*w;gy+=s.y*w;strongest=Math.max(strongest,w)
+      }
+      gaze.x=gx/Math.max(.00001,total);gaze.y=gy/Math.max(.00001,total);
+      gaze.weight=Math.min(.858,strongest*.83+.112*total);return gaze
+    };
+    // Reset over the drum just played, then traverse the gap to the next ready
+    // position. Both ends share velocity zero, including when seeking into a rest.
+    const tracks=streams.map((seq,h)=>{
+      const out=[],ready={wrist:V(.512,2.025,-1.124),az:-.292,el:.411};
+      const rest=(t,near)=>{
+        const wide=h===1&&near.key!=='snare';
+        return {...(wide?ready:idle[h]),t,idle:true,wide,v:0,kind:'rest'}
+      };
+      for(const strike of seq){
+        const prev=out[out.length-1],space=prev?strike.t-prev.t:99;
+        if(space>.893){
+          if(prev)out.push(rest(prev.t+.392,prev));
+          out.push(rest(strike.t-.364,strike))
+        }
+        out.push(strike)
+      }
+      if(out.length)out.push(rest(out[out.length-1].t+.395,out[out.length-1]));
+      return out
+    });
+    // If both hands transfer to the rack from a hat/snare figure, clear the
+    // right stick first. Repeated high-tom hits keep their existing lane.
+    for(let i=1;i<tracks[1].length;i++){
+      const a=tracks[1][i-1],b=tracks[1][i],span=b.t-a.t;
+      if(a.key!=='snare'||b.key!=='mid-tom'||span<=.415)continue;
+      const j=findAfter(streams[0],a.t+.41*span);
+      b.clearLane=streams[0][j]?.key==='high-tom'&&streams[0][j-1]?.key==='disc-2'
+    }
+    function pedal(time,seq){
+      const q=findAfter(seq,time);
+      let v=0;
+      for(let i=Math.max(0,q-2);i<Math.min(seq.length,q+1);i++){
+        const e=seq[i],u=time-e.t;
+        if(u<-.11||u>.21)continue;
+        const a=smooth((u+.095)/.089)*(1-smooth((u-.006)/(.087+.045*e.v)));
+        v=Math.max(v,a)
+      }
+      return v
+    }
+    const mat=new T.Matrix4(),base=new T.Matrix4();
+    const axis=V(),pole=V(),dir=V(),elbow=V(),A=V(),B=V(),right=V(),vertical=V(),wrist=V();
+    function connect(mesh,a,b){
+      axis.subVectors(b,a);mesh.position.copy(a);mesh.scale.y=axis.length();
+      mesh.quaternion.setFromUnitVectors(Y,axis.normalize())
+    }
+    function solve(chain,shoulder,palm,length){
+      dir.subVectors(palm,shoulder);
+      const d=dir.length();dir.normalize();
+      pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+      elbow.copy(shoulder).lerp(palm,.5).addScaledVector(pole,Math.sqrt(Math.max(.0013,length*length-d*d*.25)));
+      connect(chain.upper,shoulder,elbow);connect(chain.lower,elbow,palm)
+    }
+    function poseArm(n,time){
+      const hand=arms[n],k=hand.k,a=tracks[n],i=findAfter(a,time);
+      const prev=a[i-1],next=a[i];
+      const ready=prev?.idle?prev:next?.idle?next:idle[n];
+      let yaw=ready.az,angle=ready.el,pop=0;
+      wrist.copy(ready.wrist);
+      if(prev&&next&&(!prev.idle||!next.idle||prev.wide!==next.wide)){
+        const span=next.t-prev.t,since=time-prev.t,until=next.t-time;
+        const u=clamp(since/span),blend=smooth((u-.043)/(next.clearLane?.754:.914));
+        const attack=Math.min(.101+.035*next.v,.416*span),release=Math.min(.083+.024*prev.v,.37*span);
+        const up=prev.idle?1:smooth((since-(prev.surface.d?0:.0025))/release);
+        const down=next.idle?1:smooth((until-(next.surface.d?0:.0025))/attack);
+        const bounce=prev.idle?0:(.22+.32*prev.v)*(1-smooth((since-.088)/.223));
+        const wind=next.idle?0:(.268+.467*next.v)*(1-smooth((until-.091)/.253));
+        const hover=prev.idle||next.idle?0:.154+.055*Math.sin(PI*u);
+        const peak=Math.max(wind,bounce,hover)*up*down*clamp(.24+span*2.7,.4,1);
+        const reach=prev.key!==next.key||prev.wide!==next.wide?Math.sin(PI*blend):0;
+        const low=h=>h.key==='snare'||h.key==='floor-tom'||(k>0&&h.idle&&!h.wide);
+        // Curl the wrist back and clear the high rack-tom rims before changing drums.
+        const over=low(prev)!==low(next)?reach:0;
+        yaw=mix(prev.az,next.az,blend)+k*.055*peak;
+        angle=mix(prev.el,next.el,blend)+peak+.236*over;
+        wrist.lerpVectors(prev.wrist,next.wrist,blend);
+        wrist.x+=k*.078*peak;
+        wrist.y+=.108*peak+.045*reach+.03*over;
+        wrist.z+=.008*reach-(k>0?.134:(prev.key==='disc-2'||next.key==='disc-2')?.071:.194)*over;
+        if(k<0&&(prev.key==='snare'||next.key==='snare')&&(prev.idle||next.idle))wrist.z+=.181*over;
+        if(k<0&&(prev.key==='disc-0'||next.key==='disc-0')){
+          wrist.x-=.092*over;
+          wrist.z-=.070*reach;
+          if(prev.key==='snare'||next.key==='snare')wrist.z+=.117*over
+        }
+        if(k>0&&over>0){
+          if(prev.key==='mid-tom'||next.key==='mid-tom')wrist.z+=.113*over;
+          if(prev.key==='disc-1'||next.key==='disc-1')wrist.z+=.021*over;
+          const fromLow=low(prev)?blend:1-blend;
+          const rack=prev.key==='snare'||next.key==='snare'||(prev.idle&&!prev.wide)||(next.idle&&!next.wide);
+          if(rack){
+            const pass=over*(1-smooth((fromLow-.24)/.38));
+            yaw-=.418*pass;
+            wrist.z-=.06*pass;
+            angle+=.221*pass
+          }
+        }
+      }
+      // Anticipation starts before impact. Sum the neighbouring strokes so a new
+      // event never jumps the torso to a different height at its exact timestamp.
+      for(let j=Math.max(0,i-3);j<Math.min(a.length,i+2);j++){
+        const e=a[j],dt=time-e.t;
+        if(e.idle||dt<-.093||dt>.188)continue;
+        const pressure=e.v*smooth((dt+.093)/.105)*(1-smooth((dt-.012)/.176));
+        pop+=pressure*(1-pop)
+      }
+      const sa=Math.sin(yaw),ca=Math.cos(yaw),cp=Math.cos(angle),sp=Math.sin(angle);
+      dir.set(sa*cp,sp,ca*cp);right.set(ca,0,-sa);vertical.crossVectors(dir,right);
+      hand.grip.quaternion.setFromRotationMatrix(mat.makeBasis(right,vertical,dir));
+      hand.grip.position.copy(wrist);
+      // The index and thumb stay closed. The other digits let the stick lift
+      // and draw it back into the palm just before impact.
+      for(let j=1;j<4;j++)hand.fingers[j].rotation.z=-k*(.025+j*.033)*(1-pop);
+      hand.grip.userData.strike=prev&&!prev.idle&&time-prev.t<.038?prev.key:'';
+      return pop
+    }
+    const gripInv=new T.Quaternion(),offset=V(),rollAxis=V(0,0,1),shoulder=V();
+    const kickAngle=Math.asin(.0305/Math.hypot(.453,.0395))-Math.atan2(.0395,.453);
+    const update=(absolute,moment,accent=0)=>{
+      const live=absolute>=clock.start-.001&&absolute<clock.end+.015;
+      const t=live?absolute:clock.start-3;
+      const left=poseArm(0,t),right=poseArm(1,t);
+      const pedalDown=pedal(t,kickTrack),hatDown=pedal(t,hatTrack);
+      const accentNow=Math.max(left,right,pedalDown*.32);
+      // A seated downbeat follows the struck side and the kick, independent of the room carousel.
+      actor.torso.position.y=.823+.008*Math.sin(moment*2.61)-.038*accentNow;
+      actor.torso.position.z=-.138;
+      actor.head.position.z=-.117;
+      actor.torso.rotation.x=-.007+.025*accentNow+.016*pedalDown+.008*accent;
+      actor.torso.rotation.z=.041*(left-right)+.016*Math.cos(moment*2.08);
+      actor.torso.rotation.y=clamp((arms[0].grip.position.x+arms[1].grip.position.x+.11)*.16,-.185,.159);
+      kit.updateMatrix();actor.a.updateMatrix();actor.a.parent.updateMatrix();actor.torso.updateMatrix();
+      base.copy(kit.matrix).invert().multiply(actor.a.parent.matrix).multiply(actor.a.matrix).multiply(actor.torso.matrix);
+      for(const arm of arms){
+        const cross=arm.k>0?smooth((.396-arm.grip.position.x)/.575):0;
+        shoulder.set(arm.k*(.422+.018*cross),.391,.032+.101*cross).applyMatrix4(base);
+        const g=arm.grip,k=arm.k;
+        // First solve the natural elbow. Project it in the stick frame, then
+        // roll the grip around the stationary shaft. Use a continuous lower
+        // bound on the denominator to avoid flipping past a vertical stroke.
+        pole.set((.97+.33*cross)*k,-1,-.32+.848*cross);solve(arm,shoulder,g.position,.416);
+        offset.subVectors(arm.lower.position,g.position).applyQuaternion(gripInv.copy(g.quaternion).invert());
+        const roll=Math.atan2(k*offset.x,.076+.5*(Math.sqrt(offset.y*offset.y+.0036)-offset.y));
+        g.rotateOnAxis(rollAxis,k*roll);
+        B.set(0,-.153,-.102).applyQuaternion(g.quaternion).add(g.position);
+        A.copy(shoulder);
+        const reach=A.distanceTo(B),lift=Math.max(.079*smooth((reach-.742)/.19),reach-.834);
+        A.addScaledVector(dir.subVectors(B,A).normalize(),lift);
+        pole.set((.97+.33*cross)*k,-1,-.32+.848*cross);solve(arm,A,B,.419)
+      }
+      for(const d of basis)d.g.position.y=wobble(d,t,d.g.rotation);
+      kickPivot.rotation.x=mix(-.589,kickAngle,pedalDown);
+      bassDrum.scale.set(1,1,1);
+      for(const leg of legs){
+        const press=leg.k<0?hatDown:pedalDown;
+        leg.heel.rotation.x=mix(-.289,-.047,press);
+        leg.unit.updateMatrix();leg.heel.updateMatrix();leg.shoe.updateMatrix();
+        A.set(0,leg.k<0?.237:.327,leg.k<0?.008:0);
+        B.set(0,0,.43).applyMatrix4(leg.heel.matrix);
+        connect(leg.linkage,A,B);
+        A.set(leg.k*.173,-.086,-.045).applyMatrix4(base);
+        B.set(0,.061,-.033).applyMatrix4(leg.shoe.matrix).applyMatrix4(leg.heel.matrix).applyMatrix4(leg.unit.matrix);
+        pole.set(.36*leg.k,.43,1);solve(leg,A,B,.827)
+      }
+    };
+    update(-1,0,0);
+    return update
+  }

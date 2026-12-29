@@ -1,0 +1,50 @@
+{
+  "sha256": "a6489fb2599fabc3c157ff491c0d78f78d08fa5fbdeecd1f7a06049462728469",
+  "frames": 1494,
+  "seconds": 49.8,
+  "darkest": 53.375,
+  "segments": [
+    {
+      "first": 0,
+      "frames": 354,
+      "source": 28.6,
+      "song": 1,
+      "audioCorrelation": 0.999521
+    },
+    {
+      "first": 354,
+      "frames": 183,
+      "source": 46.42,
+      "song": 1,
+      "audioCorrelation": 0.999589
+    },
+    {
+      "first": 537,
+      "frames": 339,
+      "source": 4.29,
+      "song": 2,
+      "audioCorrelation": 0.999829
+    },
+    {
+      "first": 876,
+      "frames": 138,
+      "source": 51.84,
+      "song": 2,
+      "audioCorrelation": 0.999603
+    },
+    {
+      "first": 1014,
+      "frames": 300,
+      "source": 17.73,
+      "song": 3,
+      "audioCorrelation": 0.999752
+    },
+    {
+      "first": 1314,
+      "frames": 180,
+      "source": 2.32,
+      "song": 3,
+      "audioCorrelation": 0.999989
+    }
+  ]
+}

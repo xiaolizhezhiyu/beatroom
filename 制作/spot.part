@@ -1,0 +1,60 @@
+  // A spot microphone is decoded for one song only and shares the original
+  // Web Audio transport. Moving between performers keeps the recording in time.
+  const microphoneCache=new Map();
+  let activeSpot=null,spotIndex=-1,spotTake=-1,spotVersion=0;
+  function clearSpot(reset=true,seconds=.056){
+    spotVersion++;
+    const previous=activeSpot;
+    activeSpot=null;
+    if(previous){release(previous,seconds)}
+    if(reset){spotIndex=spotTake=-1}
+    if(deck&&context){
+      const now=context.currentTime;
+      hold(deck.dry.gain,now);deck.dry.gain.linearRampToValueAtTime(1,now+seconds)
+    }
+  }
+  function microphone(song,lane){
+    const k=song*5+lane;
+    if(!microphoneCache.has(k)){
+      const data=atob(SPOT_MIC[song][lane]),bytes=new Uint8Array(data.length);
+      for(let j=0;j<data.length;j++)bytes[j]=data.charCodeAt(j);
+      const decoder=OfflineEngine?new OfflineEngine(1,1,24000):context;
+      const result=decoder.decodeAudioData(bytes.buffer).catch(err=>{microphoneCache.delete(k);throw err});
+      if(microphoneCache.size>=3)microphoneCache.delete(microphoneCache.keys().next().value);
+      microphoneCache.set(k,result)
+    }
+    return microphoneCache.get(k)
+  }
+  async function solo(song,lane){
+    if(lane<0){clearSpot();return true}
+    if(!context||lane>=5||song<0||song>=3)return false;
+    const version=++spotVersion;
+    spotIndex=lane;spotTake=song;
+    if(!deck||origin===null)return true;
+    const currentDeck=deck;
+    let buffer;
+    try{buffer=await microphone(song,lane)}catch(err){
+      if(version===spotVersion)clearSpot();
+      return false
+    }
+    if(version!==spotVersion||!deck||currentDeck!==deck||origin===null)return false;
+    const now=context.currentTime,at=now+.015,offset=at-origin;
+    if(offset<0||offset>=buffer.duration-.024)return false;
+    const previous=activeSpot;
+    const mic=voice(buffer),fade=.092;
+    const vol=[1.16,1.01,.93,1.18,1.07][lane];
+    mic.gain.setValueAtTime(0,at);mic.gain.linearRampToValueAtTime(vol,at+fade);
+    mic.source.start(at,offset,Math.min(buffer.duration-offset,TRACKS[song].end-TRACKS[song].start-offset));
+    if(previous)release(previous,fade+.015);
+    activeSpot=mic;hold(deck.dry.gain,now);
+    deck.dry.gain.linearRampToValueAtTime(0,at+fade);
+    return true
+  }
+  function seek(song,t){
+    if(!context||origin===null||!Number.isFinite(t))return;
+    start(song,Math.max(0,Math.min(TRACKS[song].end-TRACKS[song].start-.03,t)))
+  }
+  function spotState(){
+    return {lane:spotIndex,song:spotTake,active:!!activeSpot,started:origin!==null,clock:position(),cacheSize:microphoneCache.size}
+  }
+

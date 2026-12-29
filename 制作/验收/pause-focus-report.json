@@ -1,0 +1,219 @@
+{
+  "sha256": "e7bde0c2df7d67eb55f5cec9dd83a9bc1c6a98a48a9f08c54dd668f0a93f3df4",
+  "browser": "158.0.8127.109",
+  "results": [
+    {
+      "style": "watch",
+      "before": {
+        "mode": "play",
+        "t": 47.028,
+        "visible": true,
+        "dialog": false,
+        "held": 0,
+        "drag": 42,
+        "spot": true,
+        "part": false
+      },
+      "after": {
+        "mode": "play",
+        "t": 47.64933333333333,
+        "visible": true,
+        "dialog": false,
+        "held": 0,
+        "drag": null,
+        "spot": true,
+        "part": false
+      },
+      "back": {
+        "mode": "play",
+        "t": 47.998666666666665,
+        "visible": true,
+        "dialog": false,
+        "held": 0,
+        "drag": null,
+        "spot": true,
+        "part": false
+      },
+      "paused": {
+        "mode": "paused",
+        "t": 48.00933333333333,
+        "visible": true,
+        "dialog": true,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "resumed": {
+        "mode": "play",
+        "t": 48.36933333333333,
+        "visible": true,
+        "dialog": false,
+        "held": 0,
+        "drag": null,
+        "spot": true,
+        "part": false
+      }
+    },
+    {
+      "style": "relay",
+      "before": {
+        "mode": "play",
+        "t": 47.04933333333334,
+        "visible": true,
+        "dialog": false,
+        "held": 1,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "after": {
+        "mode": "play",
+        "t": 47.66,
+        "visible": true,
+        "dialog": false,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "back": {
+        "mode": "paused",
+        "t": 47.67066666666666,
+        "visible": true,
+        "dialog": true,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "paused": {
+        "mode": "paused",
+        "t": 47.67066666666666,
+        "visible": true,
+        "dialog": true,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "resumed": {
+        "mode": "play",
+        "t": 48.13999999999999,
+        "visible": true,
+        "dialog": false,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      }
+    },
+    {
+      "style": "solo",
+      "before": {
+        "mode": "play",
+        "t": 47.15866666666666,
+        "visible": true,
+        "dialog": false,
+        "held": 1,
+        "drag": null,
+        "spot": false,
+        "part": true
+      },
+      "after": {
+        "mode": "play",
+        "t": 47.889333333333326,
+        "visible": true,
+        "dialog": false,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": true
+      },
+      "back": {
+        "mode": "paused",
+        "t": 47.908,
+        "visible": true,
+        "dialog": true,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "paused": {
+        "mode": "paused",
+        "t": 47.908,
+        "visible": true,
+        "dialog": true,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "resumed": {
+        "mode": "play",
+        "t": 48.268,
+        "visible": true,
+        "dialog": false,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": true
+      }
+    },
+    {
+      "style": "classic",
+      "before": {
+        "mode": "play",
+        "t": 47.04133333333333,
+        "visible": true,
+        "dialog": false,
+        "held": 1,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "after": {
+        "mode": "play",
+        "t": 47.66,
+        "visible": true,
+        "dialog": false,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "back": {
+        "mode": "paused",
+        "t": 47.66,
+        "visible": true,
+        "dialog": true,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "paused": {
+        "mode": "paused",
+        "t": 47.66,
+        "visible": true,
+        "dialog": true,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      },
+      "resumed": {
+        "mode": "play",
+        "t": 48.04133333333333,
+        "visible": true,
+        "dialog": false,
+        "held": 0,
+        "drag": null,
+        "spot": false,
+        "part": false
+      }
+    }
+  ],
+  "errors": []
+}

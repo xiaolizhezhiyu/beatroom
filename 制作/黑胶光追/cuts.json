@@ -1,0 +1,254 @@
+[
+  {
+    "frame": 0,
+    "end": 119,
+    "label": "序曲 · 落针",
+    "camera": "A / B   •   Listening room insert",
+    "subject": "vinyl"
+  },
+  {
+    "frame": 119,
+    "end": 216,
+    "label": "指尖 · 木吉他",
+    "camera": "02  |  指尖 · 木吉他",
+    "subject": "strings"
+  },
+  {
+    "frame": 216,
+    "end": 316,
+    "label": "黑胶客厅 · 全景",
+    "camera": "03  |  黑胶客厅 · 全景",
+    "subject": "wide"
+  },
+  {
+    "frame": 316,
+    "end": 424,
+    "label": "黑白键",
+    "camera": "04  |  黑白键",
+    "subject": "keys"
+  },
+  {
+    "frame": 424,
+    "end": 503,
+    "label": "坐唱 · 抬头",
+    "camera": "05  |  坐唱 · 抬头",
+    "subject": "seat"
+  },
+  {
+    "frame": 503,
+    "end": 578,
+    "label": "乐队 · 前奏",
+    "camera": "06  |  乐队 · 前奏",
+    "subject": "wide"
+  },
+  {
+    "frame": 578,
+    "end": 709,
+    "label": "起身",
+    "camera": "07  |  起身",
+    "subject": "full"
+  },
+  {
+    "frame": 709,
+    "end": 804,
+    "label": "第一段 · 近景",
+    "camera": "08  |  第一段 · 近景",
+    "subject": "lead"
+  },
+  {
+    "frame": 804,
+    "end": 916,
+    "label": "对望 · 贝斯",
+    "camera": "09  |  对望 · 贝斯",
+    "subject": "duet"
+  },
+  {
+    "frame": 916,
+    "end": 1013,
+    "label": "跟拍 · 向前",
+    "camera": "10  |  跟拍 · 向前",
+    "subject": "full"
+  },
+  {
+    "frame": 1013,
+    "end": 1144,
+    "label": "面具 · 呼吸",
+    "camera": "11  |  面具 · 呼吸",
+    "subject": "portrait"
+  },
+  {
+    "frame": 1144,
+    "end": 1220,
+    "label": "换气 · 全景",
+    "camera": "12  |  换气 · 全景",
+    "subject": "wide"
+  },
+  {
+    "frame": 1220,
+    "end": 1303,
+    "label": "和弦 · 沙发",
+    "camera": "13  |  和弦 · 沙发",
+    "subject": "acoustic"
+  },
+  {
+    "frame": 1303,
+    "end": 1449,
+    "label": "独白 · 横移",
+    "camera": "14  |  独白 · 横移",
+    "subject": "full"
+  },
+  {
+    "frame": 1449,
+    "end": 1587,
+    "label": "对答 · 双人",
+    "camera": "15  |  对答 · 双人",
+    "subject": "duet"
+  },
+  {
+    "frame": 1587,
+    "end": 1693,
+    "label": "节拍 · 镲片",
+    "camera": "16  |  节拍 · 镲片",
+    "subject": "kit"
+  },
+  {
+    "frame": 1693,
+    "end": 1780,
+    "label": "琴键 · 滑轨",
+    "camera": "17  |  琴键 · 滑轨",
+    "subject": "keys"
+  },
+  {
+    "frame": 1780,
+    "end": 1901,
+    "label": "侧身 · 跟拍",
+    "camera": "18  |  侧身 · 跟拍",
+    "subject": "full"
+  },
+  {
+    "frame": 1901,
+    "end": 2004,
+    "label": "低音弦",
+    "camera": "19  |  低音弦",
+    "subject": "bass"
+  },
+  {
+    "frame": 2004,
+    "end": 2120,
+    "label": "双人 · 返身",
+    "camera": "20  |  双人 · 返身",
+    "subject": "duet"
+  },
+  {
+    "frame": 2120,
+    "end": 2164,
+    "label": "夜色 · 侧脸",
+    "camera": "21  |  夜色 · 侧脸",
+    "subject": "lead"
+  },
+  {
+    "frame": 2164,
+    "end": 2236,
+    "label": "俯身",
+    "camera": "22  |  俯身",
+    "subject": "full"
+  },
+  {
+    "frame": 2236,
+    "end": 2328,
+    "label": "重拍 · 全景",
+    "camera": "23  |  重拍 · 全景",
+    "subject": "wide"
+  },
+  {
+    "frame": 2328,
+    "end": 2447,
+    "label": "琴声 · 黑白键",
+    "camera": "24  |  琴声 · 黑白键",
+    "subject": "keys"
+  },
+  {
+    "frame": 2447,
+    "end": 2572,
+    "label": "走近 · 间奏",
+    "camera": "25  |  走近 · 间奏",
+    "subject": "full"
+  },
+  {
+    "frame": 2572,
+    "end": 2693,
+    "label": "停顿 · 呼吸",
+    "camera": "26  |  停顿 · 呼吸",
+    "subject": "hush"
+  },
+  {
+    "frame": 2693,
+    "end": 2829,
+    "label": "再会 · 双人",
+    "camera": "27  |  再会 · 双人",
+    "subject": "duet"
+  },
+  {
+    "frame": 2829,
+    "end": 2965,
+    "label": "转身 · 跟拍",
+    "camera": "28  |  转身 · 跟拍",
+    "subject": "full"
+  },
+  {
+    "frame": 2965,
+    "end": 3079,
+    "label": "尾句 · 特写",
+    "camera": "29  |  尾句 · 特写",
+    "subject": "portrait"
+  },
+  {
+    "frame": 3079,
+    "end": 3182,
+    "label": "鼓点 · 俯拍",
+    "camera": "30  |  鼓点 · 俯拍",
+    "subject": "drums"
+  },
+  {
+    "frame": 3182,
+    "end": 3314,
+    "label": "告别 · 跟拍",
+    "camera": "31  |  告别 · 跟拍",
+    "subject": "full"
+  },
+  {
+    "frame": 3314,
+    "end": 3411,
+    "label": "尾声 · 主唱",
+    "camera": "32  |  尾声 · 主唱",
+    "subject": "hush"
+  },
+  {
+    "frame": 3411,
+    "end": 3492,
+    "label": "尾声 · 琴声",
+    "camera": "33  |  尾声 · 琴声",
+    "subject": "pianist"
+  },
+  {
+    "frame": 3492,
+    "end": 3541,
+    "label": "致意 · 键盘与主唱",
+    "camera": "34  |  致意 · 键盘与主唱",
+    "subject": "dialog"
+  },
+  {
+    "frame": 3541,
+    "end": 3649,
+    "label": "归座 · 五人",
+    "camera": "35  |  归座 · 五人",
+    "subject": "wide"
+  },
+  {
+    "frame": 3649,
+    "end": 3817,
+    "label": "谢幕 · 唱针",
+    "camera": "A / B   •   Listening room insert",
+    "subject": "vinyl"
+  }
+]

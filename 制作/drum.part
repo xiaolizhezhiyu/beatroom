@@ -1,0 +1,187 @@
+  const drum=group(-1.16,0,-1.2);drum.rotation.y=-.09;
+  const cymbals=[];
+  const kick=group(0,.922,.06,drum);kick.rotation.x=PI/2;
+  {
+    const chrome=paint(0xd5d7d8,.68), graphite=paint(0x34323a,.59), rimWood=paint(0x371813,.42);
+    const brass=paint(0xe6b876,.64), felt=paint(0x1e1919), skin=paint(0xded9c7,.13);
+    let seed=3828;
+    function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+    const lacquer=new T.MeshStandardMaterial({map:texture(512,256,(c,w,h)=>{
+      const a=c.createLinearGradient(0,0,0,h);
+      for(const [t,v] of [[0,'#301418'],[.14,'#713122'],[.55,'#ae5838'],[.88,'#6b2b22'],[1,'#2a0e16']])a.addColorStop(t,v);
+      c.fillStyle=a;c.fillRect(0,0,w,h);
+      for(let j=0;j<470;j++){
+        const y=rnd()*h, x=rnd()*w;
+        c.strokeStyle=j%3?'rgba(38,5,0,.12)':'rgba(255,196,128,.16)';c.lineWidth=.3+rnd()*1.6;
+        c.beginPath();c.moveTo(x-120,y);c.bezierCurveTo(x-20,y-7,x,y+6,x+150,y);c.stroke()
+      }
+      for(let j=0;j<8;j++){
+        const x=j*64+6;const g=c.createLinearGradient(x-26,0,x+23,0);
+        g.addColorStop(0,'#14091400');g.addColorStop(.48,'#ffe0c52c');g.addColorStop(.59,'#ffe7b610');g.addColorStop(1,'#18091400');
+        c.fillStyle=g;c.fillRect(x-26,0,49,h)
+      }
+    }),metalness:.23,roughness:.26});
+    const face=new T.MeshStandardMaterial({map:texture(512,512,(c,w,h)=>{
+      const g=c.createRadialGradient(206,170,20,256,256,261);
+      g.addColorStop(0,'#38383e');g.addColorStop(.82,'#191920');g.addColorStop(1,'#07080b');c.fillStyle=g;c.fillRect(0,0,w,h);
+      c.translate(256,256);
+      c.strokeStyle='#7b7168';c.lineWidth=2;c.beginPath();c.arc(0,0,234,0,tau);c.stroke();
+      c.fillStyle='#e9d9b9';c.textAlign='center';c.font='italic 900 39px Arial';c.fillText('BEATROOM',0,-106);
+      c.font='bold 11px Arial';c.fillText('L I V E   S E S S I O N',0,-83);
+      for(let i=0;i<5;i++){const ht=[9,17,27,19,11][i];c.fillRect(-21+i*9,-163-ht*.5,5,ht)}
+      for(const [r,col] of [[43,'#777070'],[40,'#2b2824'],[36,'#040407']]){
+        c.fillStyle=col;c.beginPath();c.arc(126,124,r,0,tau);c.fill()
+      }
+    }),roughness:.48});
+    function ring(g,r,t,y,m){hoop(r,t,m,0,y,0,g).rotation.x=PI/2}
+    function drumShell(g,r,h,n,which){
+      const bass=which==='bass', snare=which==='snare', d=h/2;
+      cyl(r,h,snare?chrome:lacquer,0,0,0,g,48);
+      if(snare)for(const q of [-1,1])ring(g,r,.009,q*.033,graphite);
+      for(const s of [-1,1]){
+        const y=s*d;
+        cyl(r+.007,.019,graphite,0,y,0,g,48);
+        cyl(r-.013,.015,bass&&s===1?face:skin,0,y+s*.015,0,g,64);
+        ring(g,r+.002,bass?.028:.017,y+s*.021,bass?rimWood:chrome);
+        ring(g,r+.008,.008,y+s*(bass?.044:.037),bass?brass:chrome);
+        ring(g,r-.026,.006,y+s*.023,bass?graphite:cream);
+        if(bass)ring(g,r+.014,.012,y-s*.009,chrome);
+      }
+      for(let j=0;j<n;j++){
+        const a=(j+.5)*tau/n,x=Math.sin(a),z=Math.cos(a);
+        for(const s of [-1,1]){
+          const len=snare?.072:bass?.19:.114, yo=s*(d-len*.5);
+          cyl(.011,len+.057,chrome,x*(r+.031),yo,z*(r+.031),g,8);
+          cyl(.023,.031,chrome,x*(r+.03),s*(d+.035),z*(r+.03),g,6);
+          const shoe=box(.058,bass?.115:.075,.052,chrome,x*(r+.019),s*(d-len),z*(r+.019),g);shoe.rotation.y=a;
+          const clip=box(bass?.062:.045,.026,bass?.092:.064,chrome,x*r,s*(d+.018),z*r,g);clip.rotation.y=a;
+        }
+      }
+      if(!bass){
+        box(.136,.085,.016,brass,0,0,r+.005,g);
+        box(.111,.061,.016,graphite,0,0,r+.014,g);
+        for(let j=-1;j<2;j++)box(.013,.043-.014*Math.abs(j),.008,brass,j*.023,0,r+.026,g);
+      }
+    }
+    drumShell(kick,.842,.986,10,'bass');
+    for(const s of [-1,1]){
+      rod([s*.717,.59,.28],[s*.951,.088,.538],.031,chrome,drum);
+      cyl(.047,.076,felt,s*.951,.08,.538,drum,12);
+      box(.101,.153,.089,chrome,s*.725,.571,.282,drum).rotation.z=s*.33;
+      const shell=group(s*(s<0?.469:.497),s<0?1.951:1.908,-.213,drum);
+      shell.rotation.x=-.235;shell.rotation.z=s*.088;
+      drumShell(shell,s<0?.41:.45,s<0?.445:.485,8,'tom');
+      rod([0,1.878,.024],[s*.355,1.842,-.104],.031,chrome,drum);
+      box(.11,.156,.156,graphite,s*.16,1.864,-.035,drum);
+    }
+    cyl(.075,.197,chrome,0,1.808,.024,drum);
+    cyl(.11,.055,graphite,0,1.772,.024,drum);
+    const floorTom=group(1.309,1.11,-.718,drum);
+    drumShell(floorTom,.526,.804,8,'floor');
+    for(let k=0;k<3;k++){
+      const a=k*tau/3+.29,x=Math.cos(a),z=Math.sin(a);
+      rod([.55*x,.159,.55*z],[.55*x,-.58,.55*z],.018,chrome,floorTom);
+      rod([.55*x,-.58,.55*z],[.643*x,-1.018,.643*z],.018,chrome,floorTom);
+      cyl(.037,.075,felt,.643*x,-1.023,.643*z,floorTom,10);
+      cyl(.042,.139,chrome,.55*x,-.18,.55*z,floorTom,10)
+    }
+    function tripod(x,z,y,r,offset){
+      const leg=group(x,0,z,drum);
+      cyl(.03,y*.65,chrome,0,y*.325+.075,0,leg,12);
+      cyl(.019,y*.38,chrome,0,y*.81,0,leg,12);
+      for(const h of [.246,.563,y*.65+.073]){
+        cyl(.048,.059,graphite,0,h,0,leg,12);cyl(.049,.017,chrome,0,h+.027,0,leg,12);
+        box(.097,.019,.027,chrome,.049,h,.017,leg)
+      }
+      for(let j=0;j<3;j++){
+        const a=j*tau/3+offset,u=Math.cos(a)*r,v=Math.sin(a)*r;
+        rod([0,.565,0],[u,.095,v],.018,chrome,leg);
+        rod([0,.24,0],[u*.653,.257,v*.653],.011,steel,leg);
+        rod([u*.93,.128,v*.93],[u*1.05,.069,v*1.05],.036,felt,leg)
+      }
+    }
+    const snare=group(-1.127,1.35,-.801,drum);snare.rotation.z=-.058;
+    drumShell(snare,.48,.274,10,'snare');tripod(-1.127,-.801,1.066,.368,.52);
+    for(let i=0;i<3;i++){
+      const a=i*tau/3;
+      rod([0,-.302,0],[Math.cos(a)*.474,-.149,Math.sin(a)*.474],.021,chrome,snare)
+    }
+    // Twin uprights, rocker axle, adjustable felt beater and the two footboards.
+    for(const [x,z] of [[0,-.486],[-1.656,-1.36]]){
+      const p=group(x,.058,z,drum);
+      box(.204,.032,.53,graphite,0,.017,-.242,p);
+      const board=group(0,.091,-.23,p);board.rotation.x=-.209;
+      box(.157,.034,.434,chrome,0,0,0,board);
+      for(let i=0;i<7;i++)box(.124,.012,.019,graphite,0,.021,-.141+i*.043,board);
+      for(const s of [-1,1])cyl(.018,.319,chrome,s*.084,.171,0,p,10);
+      rod([-.11,.327,0],[.11,.327,0],.026,graphite,p);
+      rod([0,.326,0],[0,.154,-.041],.019,graphite,p)
+    }
+    rod([0,.384,-.486],[0,.891,-.525],.013,chrome,drum);
+    cyl(.064,.083,skin,0,.891,-.52,drum).rotation.x=PI/2;
+    const bronzeMap=texture(512,512,(c,w,h)=>{
+      c.translate(256,256);
+      c.fillStyle='#d1a060';c.fillRect(-256,-256,512,512);
+      for(let j=0;j<360;j++){
+        let a=j*PI/180,b=.5+.3*Math.sin(a*4+.1)+.19*Math.sin(a*8+.7);
+        c.fillStyle='rgba(255,240,186,'+b*.55+')';c.beginPath();c.moveTo(0,0);c.arc(0,0,258,a,a+.022);c.fill()
+      }
+      for(let j=0;j<3500;j++){
+        const a=rnd()*tau,r=43+213*rnd();
+        c.fillStyle=j%2?'rgba(95,44,7,.20)':'rgba(255,255,209,.39)';
+        c.beginPath();c.ellipse(r*Math.cos(a),r*Math.sin(a),.65+rnd()*1.4,.42+rnd(),a+PI/2,0,tau);c.fill()
+      }
+      for(let i=7;i<=255;i+=1.42){
+        c.lineWidth=.36+rnd()*.5;c.strokeStyle=i%5<2?'#fff0b97c':'#613b1360';
+        c.beginPath();c.arc(0,0,i,0,tau);c.stroke()
+      }
+      c.font='italic bold 26px Georgia';c.textAlign='center';c.fillStyle='#432b16';c.fillText('BR',0,-172);
+    });
+    const bronze=new T.MeshStandardMaterial({map:bronzeMap,bumpMap:bronzeMap,bumpScale:.005,roughness:.33,metalness:.49,side:T.DoubleSide});
+    const disc=new T.LatheGeometry([[.019,.119],[.067,.121],[.126,.107],[.171,.073],[.217,.048],[.4,.036],[.66,.019],[.922,.003],[1,0],[1,-.008],[.92,-.006],[.66,.01],[.4,.027],[.217,.039],[.171,.063],[.126,.097],[.067,.112],[.019,.11]].map(v=>new T.Vector2(...v)),64);
+    const uv=disc.attributes.uv, pos=disc.attributes.position;
+    for(let i=0;i<pos.count;i++)uv.setXY(i,.5+pos.getX(i)*.497,.5+pos.getZ(i)*.497);
+    for(const [x,y,z,r,bx,bz] of [[-1.424,2.428,-.26,.677,-1.82,-.044],[1.561,2.385,-.365,.737,1.944,-.081],[-1.656,1.871,-1.36,.484,-1.656,-1.36],[1.07,2.642,-1.196,.541,1.421,-1.654]]){
+      const hat=cymbals.length===2, pivot=hat?y-.21:y-.508;
+      tripod(bx,bz,pivot,.422,cymbals.length*.73);
+      rod([bx,pivot,bz],[x,y+.035,z],.019,chrome,drum);
+      cyl(.051,.067,graphite,bx,pivot,bz,drum,12);
+      if(!hat){
+        rod([bx,pivot,bz],[bx+(bx-x)*.47,pivot-.254,bz+(bz-z)*.47],.02,chrome,drum);
+        rod([bx+(bx-x)*.29,pivot-.155,bz+(bz-z)*.29],[bx+(bx-x)*.47,pivot-.254,bz+(bz-z)*.47],.04,graphite,drum)
+      }
+      const g=group(x,y,z,drum);g.rotation.z=hat?-.01:x*.102;cymbals.push(g);
+      add(disc,bronze,0,0,0,g).scale.setScalar(r);
+      if(hat)add(disc,bronze,0,-.036,0,g).scale.set(r,-r,r);
+      cyl(.016,.207,chrome,0,r*.095+.025,0,g,10);
+      cyl(.057,.034,felt,0,r*.119+.017,0,g,16);
+      cyl(.045,.014,chrome,0,r*.119+.038,0,g,16);
+      box(.091,.023,.022,chrome,0,r*.119+.062,0,g).rotation.z=.18
+    }
+    // Merge fixed hardware by material in each independently animated assembly.
+    for(const root of [kick,...cymbals,drum]){
+      root.updateWorldMatrix(true,true);
+      const inv=root.matrixWorld.clone().invert(),sets=new Map();
+      root.traverse(m=>{
+        if(!m.isMesh)return;
+        for(let p=m.parent;p&&p!==root;p=p.parent)if(p===kick||cymbals.includes(p))return;
+        if(!sets.has(m.material))sets.set(m.material,[]);
+        sets.get(m.material).push(m)
+      });
+      for(const [material,meshes] of sets){
+        if(meshes.length<2)continue;
+        const xyz=[],norm=[],uvs=[],idx=[];
+        for(const m of meshes){
+          const matrix=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld);
+          const geo=m.geometry.clone().applyMatrix4(matrix),base=xyz.length/3;
+          const attr=geo.attributes;
+          for(const [arr,src] of [[xyz,attr.position],[norm,attr.normal],[uvs,attr.uv]])for(const n of src.array)arr.push(n);
+          for(let j=0;j<(geo.index?geo.index.count:attr.position.count);j++)idx.push(base+(geo.index?geo.index.getX(j):j));
+          geo.dispose();m.removeFromParent()
+        }
+        const merged=new T.BufferGeometry();
+        for(const [key,arr,n] of [['position',xyz,3],['normal',norm,3],['uv',uvs,2]])merged.setAttribute(key,new T.Float32BufferAttribute(arr,n));
+        merged.setIndex(idx);add(merged,material,0,0,0,root)
+      }
+    }
+  }

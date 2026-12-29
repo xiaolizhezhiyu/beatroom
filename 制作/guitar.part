@@ -1,0 +1,90 @@
+  function buildStrings(g,isBass){
+    // Neck is local +X. The saddle and nut define the speaking length.
+    const maple=paint(0xd8994c,.12),rosewood=paint(0x392226,.08),iv=paint(0xffefce,.12);
+    const lacquer=paint(isBass?0xcc2a20:0xeaa953,.27),rimCoat=paint(isBass?0x6a111b:0xa44218,.19);
+    const chrome=paint(0xe5e6dc,.56),guard=isBass?iv:paint(0x301b20,.24);
+    const n=isBass?4:6,bridge=-.552,nut=isBass?1.13:.895,L=nut-bridge;
+    function panel(path,mat,z,d,b){
+      const s=new T.Shape();s.moveTo(...path[0]);
+      for(const p of path.slice(1)){if(p.length===2)s.lineTo(...p);else s.bezierCurveTo(...p)}
+      s.closePath();
+      return add(new T.ExtrudeGeometry(s,{depth:d,curveSegments:10,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:3}),mat,0,0,z,g)
+    }
+    function disc(x,y,z,r,m,d=.012){const p=cyl(r,d,m,x,y,z,g,14);p.rotation.x=PI/2;return p}
+    const body=isBass?[
+      [-.765,.006],[-.779,.213,-.637,.303,-.478,.297],[-.348,.293,-.315,.204,-.196,.243],
+      [-.071,.289,.1,.302,.163,.225],[.197,.181,.13,.158,.043,.167],
+      [-.052,.174,-.104,.094,-.037,.051],[-.036,-.05],[-.131,-.138,-.09,-.194,.018,-.187],
+      [.098,-.184,.105,-.225,.021,-.257],[-.112,-.305,-.201,-.175,-.32,-.226],
+      [-.59,-.359,-.764,-.24,-.765,.006]
+    ]:[
+      [-.771,.005],[-.759,.234,-.618,.331,-.448,.314],[-.352,.303,-.293,.197,-.19,.224],
+      [-.024,.276,.074,.314,.136,.231],[.156,.194,.121,.182,.065,.186],
+      [-.052,.192,-.12,.105,-.059,.045],[-.057,-.041],[-.134,-.128,-.083,-.201,.008,-.184],
+      [.081,-.166,.089,-.231,.005,-.248],[-.158,-.282,-.204,-.163,-.34,-.25],
+      [-.569,-.384,-.787,-.224,-.771,.005]
+    ];
+    panel(body,rimCoat,-.071,.115,.021);
+    panel(body,lacquer,.045,.028,.012);
+    panel([[-.551,.113],[-.402,.239,-.321,.137,-.185,.182],[-.068,.218,.009,.24,.055,.212],
+      [-.064,.19,-.158,.154,-.108,.071],[-.103,-.081],[-.141,-.093,-.175,-.104,-.2,-.137],
+      [-.325,-.222,-.479,-.233,-.553,-.18],[-.496,-.095],[-.501,.079]],guard,.086,.008,.002);
+    for(const [u,v] of [[-.496,.119],[-.184,.154],[-.211,-.114],[-.484,-.172]])disc(u,v,.098,.008,steel,.004);
+    const neckStart=nut-L*Math.pow(2,-(isBass?21:23)/12),heel=.085,tip=isBass?.053:.059;
+    const neck=[[neckStart,-heel],[nut,-tip],[nut,tip],[neckStart,heel]];
+    panel(neck,maple,.029,.065,.005);
+    panel(neck,rosewood,.096,.016,.002);
+    const stockEnd=nut+(isBass?.388:.362);
+    panel([[nut,-tip],[nut+.084,-.051,nut+.134,-.092,stockEnd-.1,-.093],
+      [stockEnd+.021,-.136,stockEnd+.05,.007,stockEnd-.011,.027],
+      [stockEnd-.071,.056,nut+.14,.079,nut+.031,.074],[nut,tip]],maple,.025,.067,.005);
+    box(.018,tip*2+.009,.021,iv,nut,0,.119,g);
+    let last=nut;
+    for(let i=1;i<=(isBass?20:22);i++){
+      const u=nut-L*(1-2**(-i/12)),w=tip+(heel-tip)*(nut-u)/(nut-neckStart);
+      box(.0054,w*2,.006,chrome,u,0,.118,g);
+      if([3,5,7,9,12,15,17,19,21].includes(i)){
+        for(const v of i===12?[-.031,.031]:[0])disc((u+last)/2,v,.115,.0105,iv,.003)
+      }
+      last=u
+    }
+    box(.094,.183,.023,chrome,bridge-.012,0,.103,g);
+    box(.023,.178,.022,steel,bridge-.052,0,.118,g);
+    const pickups=isBass?[[ -.414,0,4],[-.257,.034,2],[-.218,-.034,2]]:[[-.44,0,6],[-.306,0,6],[-.165,0,6]];
+    for(const [u,v,count] of pickups){
+      const width=count===2?.086:.165;
+      box(.058,width+.014,.023,isBass?black:iv,u,v,.11,g);
+      for(let j=0;j<count;j++)disc(u,v+(j-(count-1)/2)*(isBass?.033:.025),.123,.0065,steel,.005)
+    }
+    for(const [u,v] of (isBass?[[-.545,-.157],[-.432,-.195],[-.335,-.175]]:[[-.475,-.158],[-.38,-.165],[-.296,-.134]])){
+      disc(u,v,.106,.031,black,.029);disc(u,v,.126,.024,isBass?chrome:iv);
+      box(.017,.005,.004,black,u+.007,v,.133,g)
+    }
+    if(!isBass)rod([-.545,.032,.137],[-.297,-.089,.156],.006,chrome,g);
+    for(let j=0;j<n;j++){
+      const v=.5-j/(n-1),vy=v*.136,ny=v*(isBass?.081:.092),sx=bridge+(j%3)*.006;
+      const tx=nut+.05+j*(stockEnd-nut-.096)/(n-1),ty=.047-.068*j/(n-1);
+      const gauge=(isBass?.0042:.0034)-j*(isBass?.00058:.00032);
+      box(.046,isBass?.03:.019,.016,steel,sx,vy,.124,g);
+      rod([sx-.023,vy,.14],[nut,ny,.134],gauge,chrome,g);
+      rod([nut,ny,.134],[tx,ty,.121],gauge,chrome,g);
+      disc(tx,ty,.105,isBass?.021:.014,steel,.024);
+      disc(tx,ty,.122,isBass?.012:.009,chrome,.014);
+      rod([tx,ty,.05],[tx,ty+.087,.05],.009,steel,g);
+      oval(g,tx,ty+.095,.05,isBass?.033:.022,.017,.026,chrome)
+    }
+    disc(-.778,0,.009,.021,steel,.032);disc(.135,.242,.018,.016,steel,.025)
+  }
+  function guitar(x,z,side){
+    const root=group(x,.052,z);root.rotation.y=-side*.38;
+    const g=group(-.094,1.196,.017,root);g.rotation.z=PI/2+side*.124;g.rotation.x=-.061;
+    g.scale.setScalar(1.346);buildStrings(g,false);
+    for(const k of [-1,1]){
+      rod([0,.46,-.184],[k*.397,.027,.178],.023,black,root);
+      rod([k*.211,.167,-.134],[k*.211,.167,.182],.025,black,root);
+      rod([k*.211,.167,.182],[k*.211,.239,.193],.028,dark,root)
+    }
+    rod([0,.46,-.184],[0,.028,-.488],.024,black,root);
+    rod([0,.304,-.184],[-.154,1.48,-.203],.026,dark,root)
+  }
+  guitar(5.65,.14,1);

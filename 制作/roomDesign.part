@@ -1,0 +1,169 @@
+      // Keep all scenery out of the players' reach and preserve the clear downstage apron.
+      set.name=['01 · 拱灯剧场','02 · 雨夜温室','03 · 黑胶客厅'][i];
+      const charcoal=paint(0x211c24,.17),edgeTint=flat([0xffb974,0x91d9e5,0xffbf74][i]);
+      const walnut=paint(0x653627,.18),trim=paint(0xc78d54,.61),bronze=paint(0x805134,.48);
+      const riser=group(-1.96,0,-3.15,set);
+      box(4.86,.248,4.52,loft?paint(0x20343f):salon?walnut:charcoal,0,.165,0,riser);
+      box(4.90,.042,4.54,loft?paint(0x314550):knit(salon?0x624536:0x392735),0,.294,0,riser);
+      for(const y of [.095,.228])box(4.84,.013,.017,y>.14?edgeTint:brass,0,y,2.26,riser);
+      for(const x of [-2.35,2.35])box(.054,.20,.039,bronze,x,.155,2.265,riser);
+      const floor=map.get(deckFloor);floor.material=floor.material.clone();
+      floor.material.color.setHex(loft?0x889faa:salon?0xffca92:0xd39e89);
+      const rib=(owner,x,y,z,w,h,d,mat)=>box(w,h,d,mat,x,y,z,owner);
+      function festoon(g,x,y,z,r,material){
+        oval(g,x,y,z,r,r,r,material)
+      }
+      function arcLine(g,x,y,z,w,h,t,mat,start=0,end=PI){
+        const pts=[];for(let k=0;k<=44;k++){const a=start+(end-start)*k/44;pts.push([x+w*Math.cos(a),y+h*Math.sin(a),z])}
+        tube(g,pts,t,mat)
+      }
+      function hang(g,x,y,z,r,mat){
+        const t=group(x,y,z,g);
+        cyl(.016,7-y,ink,0,(7-y)*.5,0,t,10);
+        cyl(.092,.24,brass,0,.33,0,t,20);
+        const prof=[[.015,.335],[.121,.335],[.126,.29],[.25,.265],[.405,.194],[.528,.088],[.55,.027],[.55,0],[.507,.008],[.383,.12],[0,.18]];
+        const hood=add(new T.LatheGeometry(prof.map(([x,y])=>new T.Vector2(x,y)),48),mat,0,0,0,t);hood.scale.setScalar(r);
+        cyl(.531*r,.022,shadeLight,0,.006,0,t,48);
+        hoop(.55*r,.014,brass,0,0,0,t).rotation.x=PI/2;
+        oval(t,0,-.018,0,.153*r,.097*r,.153*r,shadeLight);
+        glow(0,-.056,.09,r*1.46,0xffc582,.46,t)
+      }
+      if(!loft&&!salon){
+        // Three nested, shallow elliptical arches. The gilt keys and footlights stay steady.
+        const port=group(0,0,-5.86,set), wineDark=paint(0x441521,.18);
+        for(const side of [-1,1]){
+          const pier=group(side*5.72,0,0,port);
+          box(1.55,5.48,.48,wineDark,0,2.76,-.291,pier);
+          for(let n=0;n<9;n++){
+            const x=side*(n-4)*.167;
+            box(.103,5.03,.187,n%2?bronze:oak,x,2.72,-.04,pier)
+          }
+          for(const y of [.27,.46,3.53,3.68,5.24])box(1.51,.06,.31,trim,0,y,.052,pier);
+          for(let j=0;j<3;j++){
+            const x=side*(4.77+j*.27);
+            box(.083,6.06+j*.29,.21,bronze,x,3.09+j*.145,0,port);
+            box(.022,5.85+j*.29,.025,edgeTint,x,3.05+j*.145,.124,port)
+          }
+          for(let j=0;j<8;j++)festoon(port,side*4.895,.74+j*.48,.131,.049,shadeLight);
+        }
+        for(let n=0;n<3;n++){
+          const w=4.77+n*.27, h=2.40+n*.24;
+          arcLine(port,0,3.73,.021,w,h,.082,bronze);
+          arcLine(port,0,3.73,.101,w,h,.021,n===1?shadeLight:edgeTint)
+        }
+        for(let j=0;j<37;j++){
+          const a=(j+.5)*PI/37;
+          festoon(port,4.907*Math.cos(a),3.73+2.52*Math.sin(a),.118,.048,shadeLight)
+        }
+        const crest=group(0,5.99,.17,port);
+        for(let j=-5;j<=5;j++){
+          const x=j*.113,l=.28+.65*(1-Math.abs(j)/6);
+          const flute=box(.061,l,.085,j%2?trim:edgeTint,x,.068,0,crest);
+          flute.rotation.z=-.057*j
+        }
+        for(const side of [-1,1]){
+          const b=group(side*6.42,0,-5.14,set);b.rotation.y=-side*.31;
+          for(let n=0;n<5;n++)box(.082,5.31-.47*n,.097,bronze,n*.198*side,3.73,-.049,b)
+        }
+      }else if(loft){
+        const frameSteel=paint(0x172e37,.36),blueEdge=paint(0x548a95,.56);
+        const glassHouse=group(0,0,-6.37,set);
+        for(const x of [-7.1,-4.28,-1.43,1.43,4.28,7.1]){
+          box(.112,6.58,.176,frameSteel,x,3.4,0,glassHouse);
+          box(.018,6.53,.031,blueEdge,x-.044,3.4,.101,glassHouse);
+          rod([x,5.8,0],[x,7.14,1.87],.046,frameSteel,glassHouse)
+        }
+        for(let j=-2;j<=2;j++){
+          const x=2.86*j;
+          arcLine(glassHouse,x,5.51,.02,1.415,1.33,.044,frameSteel);
+          for(let k=1;k<=3;k++){
+            const a=PI*k/4;
+            rod([x,5.51,.005],[x+1.412*Math.cos(a),5.51+1.33*Math.sin(a),.005],.025,frameSteel,glassHouse)
+          }
+        }
+        box(15.5,.12,.24,frameSteel,0,5.51,0,glassHouse);
+        box(15.5,.123,.36,frameSteel,0,1.83,0,glassHouse);
+        const enamel=paint(0x286364,.54);
+        for(const side of [-1,1]){
+          hang(set,side*4.61,4.66,-4.7,1.03,enamel);
+          hang(set,side*5.86,5.22,-4.74,.79,enamel);
+          const foliage=group(side*6.24,5.92,-5.22,set);
+          cyl(.285,.362,paint(0x83543e),0,0,0,foliage);
+          for(let j=0;j<6;j++){
+            const side=j%2?1:-1,dist=side*(.14+.066*j),h=1.05+.38*Math.sin(j*2.63);
+            const path=[[0,.16,0],[dist,.29,.13],[dist*1.37,-.25,.26],[dist*1.69,-h,.28]];
+            tube(foliage,path,.013,moss);
+            for(let n=0;n<8;n++){
+              const dir=n%2?1:-1,p=n/8;
+              const leaf=oval(foliage,dist*(1.21+.44*p)+dir*.063,.119-p*h,.27+.02*j,.084,.152,.024,(n+j)%3?moss:paint(0x527966));
+              leaf.rotation.set(.21*Math.sin(n*1.8),.19*j,dir*.69)
+            }
+          }
+        }
+        // Individual glass trails, lit from outside. Fade to clear at the sill and lintel.
+        const drops=new Float32Array(152*6),rain=new T.BufferGeometry();
+        rain.setAttribute('position',new T.BufferAttribute(drops,3).setUsage(T.DynamicDrawUsage));
+        const drizzle=new T.LineSegments(rain,new T.LineBasicMaterial({color:0xa4d9fb,transparent:true,opacity:.22,depthWrite:false}));
+        drizzle.frustumCulled=false;drizzle.position.z=-6.936;props.add(drizzle);
+        weather=t=>{
+          for(let k=0;k<152;k++){
+            const j=k*6,x=14.12*((k*.61803399)%1-.5),v=(k*.4197+t*(.046+.034*Math.sin(k*33)))%1,y=6.78-4.98*v;
+            drops[j]=x;drops[j+1]=y;drops[j+3]=x+.005;drops[j+4]=y+(.027+.096*(k%9)/8)*Math.sin(PI*v)
+          }
+          rain.attributes.position.needsUpdate=true
+        }
+      }else{
+        const mural=group(0,0,-6.34,set),wall=paint(0x492d23,.13),reed=paint(0x815137,.13);
+        box(11.47,7.13,.24,wall,0,3.52,0,mural);
+        for(let j=-37;j<=37;j++){
+          const x=j*.148;
+          box(.098,6.97,.16,j%3===0?oak:reed,x,3.51,.144,mural)
+        }
+        // A screen-printed sound-room wall, faced with a real grooved record and brass spindle.
+        const print=texture(1536,864,(c,w,h)=>{
+          c.fillStyle='#cab184';c.fillRect(0,0,w,h);
+          const band=['#8b3927','#db7140','#e49b44','#e8c287','#48635a','#203b3d'];
+          for(let k=0;k<6;k++){
+            const R=546-k*65;
+            c.beginPath();c.arc(w*.5,712,R,PI,2*PI);
+            c.lineWidth=66;c.strokeStyle=band[k];c.stroke();
+            for(const d of [-1,1])c.fillRect(w*.5+d*R-33,711,66,175)
+          }
+          for(const d of [-1,1]){
+            const x=w*.5+d*656;
+            c.fillStyle='#7e3627';c.beginPath();c.arc(x,154,61,0,tau);c.fill();
+            for(let j=0;j<9;j++){c.fillStyle='#3e5347';c.fillRect(x-47,285+j*39,94,6)}
+          }
+          let seed=74;for(let n=0;n<41000;n++){
+            seed=(Math.imul(1664525,seed)+1013904223)>>>0;const x=seed%w;
+            seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+            c.fillStyle=n%2?'#55241120':'#ffe0bb20';c.fillRect(x,seed%h,2,2)
+          }
+        });
+        box(8.42,4.796,.12,bronze,0,4.045,.29,mural);
+        const paper=new T.MeshStandardMaterial({map:print,roughness:.78,emissiveMap:print,emissive:0xffe9bc,emissiveIntensity:.25});
+        add(new T.PlaneGeometry(8.23,4.63),paper,0,4.05,.357,mural);
+        const disc=group(0,4.16,.465,mural);
+        for(const [r,z,m] of [[1.466,0,trim],[1.418,.047,ink],[.489,.098,paint(0xb85426)],[.38,.11,paint(0xe3b865)],[.085,.128,brass]]){
+          cyl(r,.046,m,0,0,z,disc,96).rotation.x=PI/2
+        }
+        const groove=paint(0x393139,.48);
+        for(let n=0;n<11;n++)hoop(.571+.074*n,.008,groove,0,0,.08,disc);
+        hoop(.461,.012,honey,0,0,.124,disc);
+        const vermilion=paint(0xbd4b24,.34);
+        for(const side of [-1,1]){
+          hang(set,side*3.49,4.69,-4.65,1.21,vermilion);
+          hang(set,side*4.81,5.12,-4.69,.89,brass);
+          const rack=group(side*4.88,0,-5.43,set);
+          for(let h=0;h<4;h++){
+            const y=1.53+1.112*h;
+            box(1.21,.07,.52,walnut,0,y,0,rack);
+            box(1.2,.027,.023,trim,0,y+.033,.256,rack);
+            const lp=group(0,y+.52,.002,rack);lp.rotation.x=-.085;
+            box(.936,.94,.043,paint([0x395858,0xd2b476,0x723b33,0xb46b3b][(h+(side===1?1:0))%4]),0,0,0,lp);
+            cyl(.329,.02,h%2?ink:cream,0,0,.03,lp,44).rotation.x=PI/2;
+            cyl(.113,.027,h%2?trim:vermilion,0,0,.044,lp,24).rotation.x=PI/2
+          }
+        }
+      }
+

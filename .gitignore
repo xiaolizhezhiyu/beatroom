@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*.tmp
+*.log
+*.blend[0-9]*
+*.mp4
+*.blend
+*.zip
+*.npz
+*.pt
+*.abc
+*.fbx
+*.wav
+*.env
+.env.*
+.DS_Store
+Thumbs.db
+.venv/
+node_modules/
+/制作/上一版/
+/Blender 角色/
+/虚幻迁移/Animation/
+/虚幻迁移/Meshes/
+/虚幻迁移/Textures/

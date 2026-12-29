@@ -1,0 +1,99 @@
+// Listen to one performance at a time. Film and sound always use the same playhead.
+let soloOn=false,viewDetail=false,dragTime=null,listenToken=0,sectionLoop=null;
+const namesShort=['贝斯','鼓','人声','键盘','吉他'];
+const theatre=$('theatre');
+function updateListening(){
+  const chosen=view>=0;
+  $('spot').classList.toggle('sel',soloOn);
+  $('spot').setAttribute('aria-pressed',String(soloOn));
+  $('spot').querySelector('span').textContent=soloOn?'单听'+namesShort[view]:'单听';
+  $('insert').classList.toggle('sel',viewDetail);
+  $('insert').setAttribute('aria-pressed',String(viewDetail));
+  $('insert').querySelector('span').textContent=viewDetail?'回中景':'看细节';
+  $('reprise').classList.toggle('sel',!!sectionLoop);
+  $('reprise').setAttribute('aria-pressed',String(!!sectionLoop));
+  theatre.style.setProperty('--tone',chosen?colors[view]:'#fff3db');
+}
+function atView(){
+  const t=Math.max(0,dragTime??sound.position());
+  if(view>=0)return view;
+  if(view===-2){
+    const shot=watchCamera(t);
+    if(shot?.lane>=0)return shot.lane
+  }
+  return readVocal(track().start+t).active>.12?2:[1,3,4][index]
+}
+async function hearView(){
+  const token=++listenToken;
+  updateListening();
+  const ok=await sound.solo(index,soloOn?view:-1);
+  if(token!==listenToken||!watch||mode!=='play')return;
+  if(!ok&&soloOn){
+    soloOn=false;updateListening();sound.solo(index,-1);
+    notice('当前浏览器未能解码分轨，已恢复全乐队声音')
+  }
+}
+function soloSwitch(){
+  if(mode!=='play'||!watch)return;
+  if(view<0)selectView(atView());
+  soloOn=!soloOn;revealView();hearView()
+}
+function closeSwitch(){
+  if(mode!=='play'||!watch)return;
+  if(view<0)selectView(atView());
+  viewDetail=!viewDetail;updateListening();revealView()
+}
+function loopSwitch(){
+  if(mode!=='play'||!watch)return;
+  if(sectionLoop)sectionLoop=null;
+  else{
+    const length=period()*8;
+    const first=Math.max(0,Math.min(lengthSec()-length-.04,track().phase+Math.floor((sound.position()-track().phase)/period())*period()));
+    sectionLoop=[first,first+length]
+  }
+  updateListening();revealView()
+}
+function resetListening(){
+  showFilm.reset();
+  listenToken++;soloOn=false;viewDetail=false;dragTime=null;sectionLoop=null;
+  theatre.hidden=true;updateListening()
+}
+function runListening(){
+  resetListening();theatre.hidden=false;showFilm.start(index);
+  $('timecode').max=lengthSec().toFixed(3);$('timecode').value=0;
+  $('timecode').style.setProperty('--fill','0%')
+}
+function goTime(value,keepLoop=false){
+  if(!watch||mode!=='play')return;
+  const target=Math.max(0,Math.min(lengthSec()-.058,value));
+  if(!keepLoop)sectionLoop=null;
+  sound.seek(index,target);updateListening();
+  if(!keepLoop)revealView()
+}
+function updateTransport(t){
+  if(dragTime==null){
+    if(sectionLoop&&t>=sectionLoop[1]&&mode==='play'){
+      goTime(sectionLoop[0]+(t-sectionLoop[1])%(sectionLoop[1]-sectionLoop[0]),true);
+      t=sound.position()
+    }
+    $('timecode').value=t
+  }else t=dragTime;
+  $('timecode').style.setProperty('--fill',Math.max(0,Math.min(100,t/lengthSec()*100))+'%');
+  $('timecode').setAttribute('aria-valuetext',format(Math.max(0,t))+' / '+format(lengthSec()));
+  showFilm.render(t);
+  return t
+}
+$('spot').onclick=soloSwitch;
+$('insert').onclick=closeSwitch;
+$('reprise').onclick=loopSwitch;
+$('timecode').oninput=e=>{
+  if(watch&&mode==='play'){dragTime=+e.target.value;revealView()}
+};
+$('timecode').onchange=e=>{
+  const t=+e.target.value;dragTime=null;goTime(t)
+};
+$('timecode').onpointercancel=()=>{dragTime=null};
+$('timecode').onkeydown=e=>{if(e.code.startsWith('Arrow')||e.code==='Home'||e.code==='End')e.stopPropagation()};
+$('timecode').onpointerup=()=>{setTimeout(()=>{if(dragTime!=null){const t=dragTime;dragTime=null;goTime(t)}},0)};
+for(const type of ['pointerdown','pointerup','pointermove'])theatre.addEventListener(type,e=>{e.stopPropagation();revealView()});
+

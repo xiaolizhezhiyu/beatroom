@@ -1,0 +1,218 @@
+  // Hands in the singer's local frame. The glove-like silhouette comes from
+  // a tapered palm and separate metacarpal, middle and distal finger pivots.
+  function singerHands(hand,k,skin,brass){
+    const V=(...a)=>new T.Vector3(...a);
+    function loft(name,parent,sections,material){
+      const p=[],uv=[],ii=[],n=24;
+      for(let j=0;j<sections.length;j++){
+        const [y,rx,rz,x=0,z=0]=sections[j];
+        for(let i=0;i<n;i++){
+          const a=i*tau/n,s=Math.sin(a),c=Math.cos(a),t=j/(sections.length-1);
+          p.push(x+rx*s*(1+.065*c*c),y,z+rz*c*(1+.13*s*s));
+          uv.push(i/n,t);
+          if(j){
+            const b=(j-1)*n+i,d=(j-1)*n+(i+1)%n;
+            ii.push(b,d,b+n,d,d+n,b+n)
+          }
+        }
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      geo.setIndex(ii);geo.computeVertexNormals();
+      const mesh=add(geo,material,0,0,0,parent);mesh.name=name;return mesh
+    }
+    const honey=paint(0xd89a66,.02);
+    function segment(parent,name,L,r,tip=false){
+      const bone=group(0,0,0,parent);bone.name=name;
+      const outline=[[-r*.82,.005],[-r*.6,.76],[-r*.2,.97],[0,1.015],[L*.28,1],[L*.63,.93],[L*.86,.94],[L,.9]];
+      for(const [k,w] of [[.32,.82],[.62,.59],[.79,.33],[.86,.008]])outline.push([L+r*k,w]);
+      loft(name+' · skin',bone,outline.map(([y,w])=>[y,w*r,w*r*.94,0,tip?.0025*Math.sin(y/L):0]),skin);
+      if(tip){
+        const nail=oval(bone,0,L*.80,-r*.835,r*.53,L*.345,r*.078,honey);
+        nail.rotation.x=.053;nail.name=name+' · pad'
+      }
+      return bone
+    }
+    if(k<0){
+      loft('Vocal · free palm',hand,[[-.042,.043,.044],[-.025,.074,.056],[.004,.078,.057],[.038,.09,.059],[.078,.106,.061,.002],[.116,.109,.051,.001],[.144,.103,.043,.003],[.157,.081,.029,.012],[.166,.047,.015,.012],[.17,.001,.001,.019]],skin);
+      oval(hand,.05,.074,.032,.049,.061,.031,skin).rotation.z=-.51;
+      for(let n=0;n<4;n++){
+        const x=[-.077,-.028,.024,.076][n],y=[.124,.143,.151,.141][n];
+        const r=[.0215,.024,.025,.024][n],L=[.112,.143,.156,.139][n];
+        const a=segment(hand,'bear-free-'+n,L*.423,r*1.12);
+        a.position.set(x,y,.002+.007*(n-1.5)**2);
+        const b=segment(a,'bear-mid-'+n,L*.323,r*1.016);b.position.y=L*.423;
+        const c=segment(b,'bear-tip-'+n,L*.254,r*.946,true);c.position.y=L*.323;
+      }
+      const thumb=segment(hand,'bear-free-4',.061,.035);thumb.position.set(.068,.054,.024);
+      const end=segment(thumb,'bear-tip-4',.054,.029,true);end.position.y=.06;
+    }else{
+      // A cylindrical grasp, leaving the barrel's centre completely clear.
+      // The thumb opposes the first two fingers. The wrist attaches behind the metacarpals.
+      const pad=loft('Vocal · grip palm',hand,[[-.109,.008,.01,.085,-.022],[-.098,.043,.048,.091,-.025],[-.076,.052,.073,.098,-.028],[-.038,.055,.079,.102,-.025],[.012,.057,.08,.104,-.013],[.054,.057,.069,.102,-.004],[.09,.048,.057,.098,.002],[.105,.031,.035,.094,0],[.11,.001,.001,.092,0]],skin);
+      oval(hand,.115,-.029,-.072,.071,.078,.072,skin).rotation.y=-.34;
+      function wrap(points,r,name){
+        const path=new T.CatmullRomCurve3(points.map(p=>V(...p)));
+        const geo=new T.TubeGeometry(path,27,r,14,false);
+        const pos=geo.attributes.position;
+        for(let j=0;j<28;j++){
+          const u=j/27,base=path.getPointAt(u);
+          const radius=1.17-.24*u+.037*Math.cos(u*PI*5.3)-.047*Math.exp(-((u-.39)**2)/.0015);
+          for(let i=0;i<15;i++){
+            const v=V().fromBufferAttribute(pos,j*15+i).sub(base).multiplyScalar(radius).add(base);
+            pos.setXYZ(j*15+i,...v.toArray())
+          }
+        }
+        geo.computeVertexNormals();
+        const pivot=group(...points[0],hand);pivot.name=name+'-knuckle';
+        const fold=group(...points[0].map(v=>-v),pivot);
+        const mesh=add(geo,skin,0,0,0,fold);mesh.name=name;
+        const p=points.at(-1);oval(fold,...p,r*.995,r*.99,r*.99,skin);
+        return {path,fold}
+      }
+      for(let n=0;n<4;n++){
+        const h=[.085,.025,-.030,-.081][n],r=[.028,.0285,.027,.024][n],a=[.085,.081,.077,.072][n];
+        const {path,fold}=wrap([[.109,h-.017+.005*n,.022],[.084,h-.012+.003*n,.052],[.044,h+.005,a-.003],[-.006,h+.004,a],[-.049,h-.005,a*.763],[-a*.90,h-.007-.002*n,.026],[-a*.95,h-.011-.004*n,-.015+.003*n]],r,'bear-grip-'+n);
+        if(n===2){
+          const band=cyl(r*1.044,.018,brass,...path.getPoint(.46).toArray(),fold,30);
+          band.quaternion.setFromUnitVectors(V(0,1,0),path.getTangent(.46));band.name='brushed-gold-band'
+        }
+      }
+      wrap([[.117,.004,-.064],[.083,.032,-.081],[.032,.053,-.084],[-.007,.059,-.086],[-.047,.054,-.067]],.033,'bear-opposing-thumb');
+      oval(hand,.076,.027,-.074,.064,.054,.039,skin).rotation.z=.39;
+    }
+  }
+  function poseLeadHands(actor,mark,beat,rhythm,phrasing,stress,phonation,breath,speech,accent,moment){
+    const {head,hands,arms}=actor,[left,right]=hands;
+    const {step,sit,walk}=mark;
+    const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+    const Q=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'));
+
+    const handRig=actor.conductor??=(Array.from({length:5},(_,n)=>['free','mid','tip'].map(which=>left.getObjectByName('bear-'+which+'-'+n))));
+    // Time-domain poses overlap at boundaries, with the wrist trailing the elbow.
+    // Values: wrist, pitch/yaw/roll, little through index curls, thumb, splay.
+    const poses={
+      rest:[-.535,-.226,.219,2.48,-.96,.05,.48,.41,.34,.26,.48,.06],
+      low:[-.498,-.293,.128,2.77,-1.17,.13,.63,.54,.47,.36,.54,.045],
+      open:[-.997,.382,.323,.44,-.22,1.26,.29,.19,.14,.075,.19,.158],
+      reach:[-.476,.373,.729,1.18,-.35,.33,.4,.29,.19,.12,.26,.138],
+      chest:[-.193,.294,.388,.052,.18,-.98,.29,.22,.19,.145,.32,.068],
+      cue:[-.826,.488,.487,.81,-.68,.71,.52,.41,.22,.105,.24,.114],
+      point:[-.522,.543,.765,1.165,-.224,.135,.94,.92,.85,.035,.69,.048],
+      punch:[-.818,.708,.396,.52,-.43,.32,.96,.97,.95,.94,.91,.01],
+      bow:[-.385,.106,.426,1.85,.32,-.55,.36,.26,.19,.17,.27,.083],
+      up:[-.76,.994,.257,.012,-.42,.21,.93,.92,.81,.026,.64,.062]
+    };
+    const rest=poses.rest.slice(),seated=[-.411,.078,.46,1.79,.295,-.39,.36,.29,.26,.18,.41,.066];
+    for(let i=0;i<rest.length;i++)rest[i]=lerp(rest[i],seated[i],sit);
+    rest[2]+=.105*step;rest[0]-=.029*walk;
+    const out=rest.slice(),bias=Q(...rest.slice(3,6));
+    let open=0,point=0,drive=0,chest=0,lift=0;
+    const cues=mark.handCues||[];
+    for(let z=0;z<cues.length;z++){
+      const [start,stop,name]=cues[z],before=cues[z-1],after=cues[z+1];
+      if(moment<start-.54||moment>stop+.56)continue;
+      const p=poses[name],u=(moment-start)/(stop-start);
+      // Passing directly to the next cue preserves momentum across a phrase.
+      const incoming=before&&start-before[1]<.44,outgoing=after&&after[0]-stop<.44;
+      const at=offset=>{
+        const t=moment-offset;
+        const rise=incoming?smooth((t-(start+before[1])*.5+.366)/.732):smooth((t-start+.27)/.79);
+        const fall=outgoing?1-smooth((t-(stop+after[0])*.5+.366)/.732):smooth((stop+.31-t)/.815);
+        return rise*fall
+      };
+      const w=at(0),wrist=at(.066),f=at(.103);
+      const W=.905+.095*Math.sin(PI*clamp(u)),weight=w*W;
+      for(let n=0;n<3;n++)out[n]+=(p[n]-rest[n])*weight;
+      const linkNext=outgoing&&moment>stop-.44;
+      bias.slerp(Q(...p.slice(3,6)),linkNext?1:wrist);
+      for(let n=6;n<12;n++)out[n]+=(p[n]-rest[n])*f;
+      if(name==='open'||name==='reach'||name==='cue')open+=w;
+      if(name==='point'||name==='up')point+=w;
+      if(name==='punch')drive+=w;
+      if(name==='chest')chest+=w;
+      if(name==='up')lift+=w;
+      // Leading arc and gradual reversal keep the hand away from the ribcage.
+      out[0]-=(incoming||outgoing?.024:.055)*w*(1-w)*4;
+      out[2]+=(incoming||outgoing?.027:.117)*w*(1-w)*4;
+      out[1]+=.047*Math.sin(PI*2*clamp(u))*w;
+    }
+    const active=clamp(point+open+drive+lift);
+    const phrase=mark.handBeat??phrasing;
+    out[0]+=-.015*phrase-.021*active*stress-.020*drive*phonation;
+    out[1]+=(.023+.014*active)*phrase+.012*breath+.038*stress*active+.045*drive*(beat-.45);
+    out[2]+=.015*rhythm+.024*active*stress+.017*phonation;
+    // The supporting hand traces a small arc on a sung accent. No keypress teleports it.
+    bias.multiply(Q(.047*phrase+.065*stress*active,.021*rhythm,.068*phrase-.057*stress));
+    const shoulder=vec(-.392,.383,.028),delta=vec(out[0],out[1],out[2]).sub(shoulder);
+    const distance=delta.length(),reach=.813;
+    if(distance>.74)delta.setLength(.74+(reach-.74)*Math.tanh((distance-.74)/(reach-.74)));
+    left.position.copy(shoulder).add(delta);
+    // Keep a slight bend in the arm at full reach and point elbows out beside the torso.
+    function chain(limb,base,end,pole,radius){
+      const f=end.clone().sub(base),d=f.length();f.normalize();
+      pole.addScaledVector(f,-pole.dot(f)).normalize();
+      const spare=radius*radius-.25*d*d;
+      const lift=Math.sqrt(.0035+.5*(spare+Math.hypot(spare,.011)));
+      const elbow=base.clone().lerp(end,.5).addScaledVector(pole,lift);
+      link(limb.upper,base,elbow,.414);link(limb.lower,elbow,end,.415);
+      return elbow
+    }
+    const elbow=chain(arms[0],shoulder,left.position,vec(-.79,-.78,-.64),.419);
+    const fore=left.position.clone().sub(elbow).normalize(),desired=vec(0,1,0).applyQuaternion(bias);
+    const limit=.608+.09*chest+.048*active;
+    const theta=Math.acos(Math.min(1,Math.max(-1,fore.dot(desired))));
+    if(theta>.005){
+      const corrective=new T.Quaternion().setFromUnitVectors(desired,fore);
+      bias.premultiply(new T.Quaternion().slerp(corrective,1-limit*Math.tanh(theta/limit)/theta))
+    }
+    left.quaternion.copy(bias);
+    for(let i=0;i<4;i++){
+      const [root,middle,tip]=handRig[i],u=clamp(out[i+6]+.025*stress*(i===3?1-point:1)+.016*phrase);
+      const spread=(1.52-i)*out[11]*(1-.6*u);
+      root.rotation.set(.026+.981*u,(1.5-i)*.038*u,spread,'ZXY');
+      middle.rotation.x=.042+1.37*u;
+      tip.rotation.x=.03+.873*u;
+    }
+    const [thumb,,end]=handRig[4],opposition=out[10];
+    thumb.rotation.set(.34+.732*opposition,-.62*opposition,-.96+1.04*opposition,'ZXY');
+    end.rotation.x=.23+.74*opposition;
+    // The capsule, the gripping fingers and the handle never slide against one another.
+    const mouth=actor.mouth.position.clone().applyQuaternion(head.quaternion).add(head.position);
+    const lower=1-speech.mic;
+    const direction=vec(-.607-.037*phrase,.632+.036*phonation,-.493).normalize()
+      .lerp(vec(-.22,.633,.741).normalize(),lower).normalize();
+    const aim=vec(.157+.007*phrase,-.059-.020*phonation,.135+.019*phonation).applyQuaternion(head.quaternion).add(mouth);
+    const hold=vec(.575+.013*rhythm,.049+.026*phrase+.206*sit,.382+.138*sit-.075*step);
+    right.position.copy(aim).addScaledVector(direction,-.264).lerp(hold,lower);
+    right.position.z+=.184*lower*(1-lower)*4;
+    right.quaternion.setFromUnitVectors(upAxis,direction);
+    right.rotateY(-.115-.21*lower+.04*phrase);
+    // Resolve the cradle in character coordinates, including the reflected arm
+    // space. Both transforms coincide at pickup, even after seeking backwards.
+    if(atTime>11.14&&atTime<13.14){
+      const u=smooth((atTime-11.14)/1.125)*(1-smooth((atTime-12.47)/.67));
+      const invRoot=actor.a.quaternion.clone().invert();
+      const dock=shoulderPoint(singerMicDock().sub(actor.a.position).applyQuaternion(invRoot).divide(actor.a.scale));
+      const facing=singerMicTilt().applyQuaternion(invRoot).applyQuaternion(invBody);
+      facing.x*=-1;
+      const pickup=new T.Quaternion().setFromUnitVectors(upAxis,facing);
+      right.position.lerp(dock,u);
+      right.position.z+=.058*u*(1-u)*4;
+      right.quaternion.slerp(pickup,u)
+    }
+    // Open the grip on approach, then close from little finger to index.
+    // The ring and each fingertip move with their own knuckle.
+    const curlPivots=actor.curlPivots??=Array.from({length:5},(_,n)=>right.getObjectByName((n===4?'bear-opposing-thumb':'bear-grip-'+n)+'-knuckle'));
+    for(const [n,pivot] of curlPivots.entries()){
+      const spread=atTime<0?0:(.59+.41*smooth((atTime-11.19)/.62))*(1-smooth((atTime-12.12+.025*n)/.266));
+      pivot.rotation.y=spread*(n===4?-.59:1.04-.126*n);
+      pivot.rotation.z=spread*(n===4?-.18:(n-1.5)*.053)
+    }
+    const gripRoot=vec(.116,-.041,-.124).applyQuaternion(right.quaternion).add(right.position);
+    const base=vec(.392,.383,.028),axis=gripRoot.clone().sub(base);
+    const extra=axis.length()-.826;
+    // Protract the shoulder as the grip goes forward. The sleeve stays in the jacket.
+    base.addScaledVector(axis.normalize(),.5*(extra+Math.hypot(extra,.041))*.76);
+    chain(arms[1],base,gripRoot,vec(.8,-.88,-.52),.427);
+  }

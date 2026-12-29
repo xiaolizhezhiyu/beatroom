@@ -1,0 +1,56 @@
+    const hands=[];
+    if(bear){
+      const tux=paint(0x1a1a24,.19),shirt=knit(0xe5dcc9),pad=paint(0x935130),brass=paint(0xdaa96d,.68);
+      // Two freely moving sleeves. Hand pivots and finger joints are kept out of mesh batching.
+      for(const k of [-1,1]){
+        const upper=group(0,0,0,torso),lower=group(0,0,0,torso),hand=group(0,0,0,torso);
+        upper.name='shoulder-'+k;lower.name='elbow-'+k;hand.name='hand-'+k;
+        oval(upper,0,0,0,.151,.151,.167,jacket);
+        add(shape('woolSleeve',()=>new T.CylinderGeometry(.155,.123,.441,22)),jacket,0,-.202,0,upper);
+        oval(lower,0,0,0,.133,.133,.133,jacket);
+        add(shape('woolCuff',()=>new T.CylinderGeometry(.135,.106,.365,22)),jacket,0,-.171,0,lower);
+        oval(lower,0,-.08,.008,.139,.034,.132,jacket).rotation.z=k*.125;
+        cyl(.114,.047,tux,0,-.336,0,lower,24);cyl(.105,.048,shirt,0,-.379,0,lower,24);
+        for(let n=0;n<3;n++)oval(lower,k*.111,-.31+.033*n,.025,.011,.012,.012,brass);
+        if(k<0){
+          cyl(.104,.041,brass,0,-.403,0,lower);
+          oval(lower,-.095,-.404,-.019,.015,.054,.047,black);
+          oval(hand,0,.014,0,.116,.129,.076,skin);
+          oval(hand,.096,.053,.024,.05,.091,.048,skin).rotation.z=-.65;
+          oval(hand,.004,.023,.066,.063,.065,.012,pad);
+          for(let f=0;f<4;f++){
+            const finger=group(-.084+f*.056,.085,.003,hand);
+            finger.name='finger-'+f;
+            const len=[.079,.115,.126,.106][f];
+            oval(finger,0,len*.53,0,.035,len*.71,.039,skin);
+            oval(finger,0,len*1.07,.029,.033,.047,.036,skin).rotation.x=.42;
+            fingers.push(finger)
+          }
+        }else{
+          oval(hand,.018,0,-.014,.116,.114,.097,skin);
+          const mic=group(0,0,0,hand);
+          mic.name='wireless-mic';
+          add(shape('radio-mic',()=>new T.CylinderGeometry(.056,.042,.403,24)),tux,0,-.027,0,mic);
+          for(const [y,r,h,m] of [[-.218,.047,.033,black],[-.19,.048,.012,brass],[.155,.061,.02,steel],[.18,.062,.026,black],[.199,.072,.014,brass]])
+            cyl(r,h,m,0,y,0,mic,32);
+          oval(mic,0,.264,0,.098,.11,.098,capsule);
+          cyl(.1,.013,inky,0,.268,0,mic,40);
+          for(let n=0;n<4;n++){
+            const h=.081-.052*n;
+            oval(hand,-.043,h,.072,.081,.035,.039,skin).rotation.z=.098;
+            oval(hand,-.101,h,.043,.03,.032,.046,skin).rotation.y=-.68
+          }
+          oval(hand,.079,.061,.051,.059,.084,.051,skin).rotation.z=.51;
+          cyl(.034,.018,brass,-.074,-.026,.076,hand).rotation.z=PI*.5
+        }
+        hands.push(hand);arms.push({upper,lower})
+      }
+    }else for(const k of [-1,1]){
+      const arm=group(.382*k,.379,0,torso);hands.push(arm);
+      rod([0,0,0],[.15*k,-.305,.24],.152,jacket,arm);
+      rod([.115*k,-.228,.179],[.149*k,-.297,.233],.156,trim,arm);
+      oval(arm,.15*k,-.335,.27,.142,.148,.143,panda?inky:skin);
+      oval(arm,.064*k,-.313,.347,.071,.081,.061,panda?inky:skin);
+      for(let n=-1;n<=1;n++)oval(arm,(.154+.052*n)*k,-.383,.362-.009*n*n,.036,.06,.046,panda?inky:skin);
+      cyl(.025,.022,gold,.244*k,-.28,.266,arm).rotation.x=1.57
+    }

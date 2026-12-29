@@ -1,0 +1,402 @@
+{
+  "source": "BEATROOM · 红面具现场.blend",
+  "sha256": "c566f335ba68712354bfecb04213046b5185a90c90ec32d603d72e1b882ecf7e",
+  "fps": 24,
+  "start": 1,
+  "end": 210,
+  "source_seconds": 45.85,
+  "static_frame": 148,
+  "materials": {
+    "M_BR_Matte": {
+      "texture": "",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T06": {
+      "texture": "T_BR_06",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Lacquer": {
+      "texture": "",
+      "roughness": 0.31,
+      "metallic": 0.09
+    },
+    "M_BR_Metal": {
+      "texture": "",
+      "roughness": 0.29,
+      "metallic": 0.72
+    },
+    "M_BR_Matte_T05": {
+      "texture": "T_BR_05",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T07": {
+      "texture": "T_BR_07",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T08": {
+      "texture": "T_BR_08",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Metal_T09": {
+      "texture": "T_BR_09",
+      "roughness": 0.29,
+      "metallic": 0.72
+    },
+    "M_BR_Matte_T10": {
+      "texture": "T_BR_10",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T11": {
+      "texture": "T_BR_11",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T12": {
+      "texture": "T_BR_12",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T13": {
+      "texture": "T_BR_13",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Lacquer_T14": {
+      "texture": "T_BR_14",
+      "roughness": 0.31,
+      "metallic": 0.09
+    },
+    "M_BR_Lacquer_T02": {
+      "texture": "T_BR_02",
+      "roughness": 0.31,
+      "metallic": 0.09
+    },
+    "M_BR_Matte_T03": {
+      "texture": "T_BR_03",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Metal_T04": {
+      "texture": "T_BR_04",
+      "roughness": 0.29,
+      "metallic": 0.72
+    },
+    "M_BR_Matte_T15": {
+      "texture": "T_BR_15",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T00": {
+      "texture": "T_BR_00",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T01": {
+      "texture": "T_BR_01",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T16": {
+      "texture": "T_BR_16",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T17": {
+      "texture": "T_BR_17",
+      "roughness": 0.68,
+      "metallic": 0.02
+    },
+    "M_BR_Matte_T18": {
+      "texture": "T_BR_18",
+      "roughness": 0.68,
+      "metallic": 0.02
+    }
+  },
+  "meshes": {
+    "SM_BR_Vocal": {
+      "parts": 192,
+      "triangles": 170958,
+      "bounds_m": [
+        [
+          -0.9290655851364136,
+          -3.2238545417785645,
+          0.036239996552467346
+        ],
+        [
+          0.9602676630020142,
+          -1.1756526231765747,
+          3.277390480041504
+        ]
+      ],
+      "materials": [
+        "M_BR_Matte",
+        "M_BR_Matte_T06",
+        "M_BR_Lacquer",
+        "M_BR_Metal",
+        "M_BR_Matte_T05",
+        "M_BR_Matte_T07",
+        "M_BR_Matte_T08",
+        "M_BR_Metal_T09"
+      ]
+    },
+    "SM_BR_Bass": {
+      "parts": 214,
+      "triangles": 168670,
+      "bounds_m": [
+        [
+          -3.705211639404297,
+          -2.0135273933410645,
+          0.04603000730276108
+        ],
+        [
+          -1.6550211906433105,
+          -0.31630122661590576,
+          2.6872992515563965
+        ]
+      ],
+      "materials": [
+        "M_BR_Matte",
+        "M_BR_Matte_T10",
+        "M_BR_Lacquer",
+        "M_BR_Metal",
+        "M_BR_Matte_T05"
+      ]
+    },
+    "SM_BR_Drums": {
+      "parts": 25,
+      "triangles": 116292,
+      "bounds_m": [
+        [
+          -1.608136773109436,
+          2.2009871006011963,
+          1.4993475675582886
+        ],
+        [
+          -0.6663926839828491,
+          3.3747074604034424,
+          3.2329957485198975
+        ]
+      ],
+      "materials": [
+        "M_BR_Matte",
+        "M_BR_Matte_T11",
+        "M_BR_Lacquer",
+        "M_BR_Metal",
+        "M_BR_Matte_T05"
+      ]
+    },
+    "SM_BR_Keys": {
+      "parts": 57,
+      "triangles": 125654,
+      "bounds_m": [
+        [
+          2.912842273712158,
+          -0.36751478910446167,
+          0.07345998287200928
+        ],
+        [
+          4.096927642822266,
+          0.8286535739898682,
+          2.583615303039551
+        ]
+      ],
+      "materials": [
+        "M_BR_Matte",
+        "M_BR_Matte_T12",
+        "M_BR_Lacquer",
+        "M_BR_Metal",
+        "M_BR_Matte_T05"
+      ]
+    },
+    "SM_BR_Guitar": {
+      "parts": 131,
+      "triangles": 174288,
+      "bounds_m": [
+        [
+          1.2253751754760742,
+          1.704775094985962,
+          0.05098000168800354
+        ],
+        [
+          3.2033395767211914,
+          2.950110673904419,
+          2.711331367492676
+        ]
+      ],
+      "materials": [
+        "M_BR_Matte",
+        "M_BR_Matte_T13",
+        "M_BR_Lacquer",
+        "M_BR_Metal",
+        "M_BR_Matte_T05",
+        "M_BR_Lacquer_T14"
+      ]
+    },
+    "SM_BR_DrumKit": {
+      "parts": 94,
+      "triangles": 97716,
+      "bounds_m": [
+        [
+          -3.432405471801758,
+          0.23673474788665771,
+          0.019999999552965164
+        ],
+        [
+          1.165387511253357,
+          3.3738253116607666,
+          2.8479292392730713
+        ]
+      ],
+      "materials": [
+        "M_BR_Lacquer_T02",
+        "M_BR_Matte",
+        "M_BR_Matte_T03",
+        "M_BR_Metal",
+        "M_BR_Metal_T04",
+        "M_BR_Matte_T05"
+      ]
+    },
+    "SM_BR_StagePiano": {
+      "parts": 178,
+      "triangles": 16644,
+      "bounds_m": [
+        [
+          1.8230047225952148,
+          -1.1381654739379883,
+          0.044499970972537994
+        ],
+        [
+          4.556337356567383,
+          0.3948289752006531,
+          1.1443109512329102
+        ]
+      ],
+      "materials": [
+        "M_BR_Matte",
+        "M_BR_Metal",
+        "M_BR_Matte_T05",
+        "M_BR_Matte_T15"
+      ]
+    },
+    "SM_BR_Club": {
+      "parts": 461,
+      "triangles": 56298,
+      "bounds_m": [
+        [
+          -7.0,
+          -3.4800000190734863,
+          -0.8149999976158142
+        ],
+        [
+          7.0,
+          6.175000190734863,
+          7.149999618530273
+        ]
+      ],
+      "materials": [
+        "M_BR_Matte_T00",
+        "M_BR_Matte_T01",
+        "M_BR_Matte",
+        "M_BR_Metal",
+        "M_BR_Matte_T16",
+        "M_BR_Matte_T05",
+        "M_BR_Matte_T17",
+        "M_BR_Matte_T18"
+      ]
+    }
+  },
+  "locations": {
+    "1": {
+      "BR_Vocal_MaskShell_015": [
+        -0.1925782561302185,
+        -1.4343631267547607,
+        2.4945266246795654
+      ],
+      "BR_Bass_MaskShell_015": [
+        -3.6198806762695312,
+        -0.22742696106433868,
+        2.000728130340576
+      ],
+      "BR_Drums_MaskShell_015": [
+        -1.2056854963302612,
+        2.873445749282837,
+        2.6491243839263916
+      ],
+      "BR_Keys_MaskShell_015": [
+        3.438303232192993,
+        0.30435383319854736,
+        1.9190239906311035
+      ],
+      "BR_Guitar_MaskShell_015": [
+        2.0910520553588867,
+        2.4011635780334473,
+        1.9653011560440063
+      ]
+    },
+    "148": {
+      "BR_Vocal_MaskShell_015": [
+        0.05943658575415611,
+        -1.849241852760315,
+        2.4614322185516357
+      ],
+      "BR_Bass_MaskShell_015": [
+        -3.039642810821533,
+        -0.9856822490692139,
+        2.0390079021453857
+      ],
+      "BR_Drums_MaskShell_015": [
+        -1.1432236433029175,
+        2.8701722621917725,
+        2.6335198879241943
+      ],
+      "BR_Keys_MaskShell_015": [
+        3.4373185634613037,
+        0.3046801686286926,
+        1.9155380725860596
+      ],
+      "BR_Guitar_MaskShell_015": [
+        2.1194989681243896,
+        2.414867639541626,
+        1.9841138124465942
+      ]
+    },
+    "210": {
+      "BR_Vocal_MaskShell_015": [
+        0.02231518179178238,
+        -1.406895399093628,
+        2.4727673530578613
+      ],
+      "BR_Bass_MaskShell_015": [
+        -3.065540313720703,
+        -1.1837559938430786,
+        2.001636266708374
+      ],
+      "BR_Drums_MaskShell_015": [
+        -1.1793986558914185,
+        2.8912792205810547,
+        2.6633810997009277
+      ],
+      "BR_Keys_MaskShell_015": [
+        3.437570571899414,
+        0.3045966625213623,
+        1.9304897785186768
+      ],
+      "BR_Guitar_MaskShell_015": [
+        2.0887951850891113,
+        2.403146266937256,
+        1.979432463645935
+      ]
+    }
+  },
+  "cache": {
+    "name": "GC_BR_Live.abc",
+    "bytes": 1009012784,
+    "parts": 891
+  }
+}

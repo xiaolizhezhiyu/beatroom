@@ -1,0 +1,76 @@
+  // After cloning the sets, each eye has its own lid curves. Clip all optical
+  // surfaces in the same eye-local frame, including the white and catchlights.
+  function makeLids(root,iris,kind,side){
+    const unit=kind==='bear'?.89:1,wing=kind==='rabbit'||kind==='cat';
+    const rim=root.children.find(o=>o!==iris&&o.isGroup);
+    const whiteBall=rim.children[1];
+    for(const piece of rim.children)piece.visible=piece===whiteBall;
+    const inverse=new T.Matrix4(),profile=new T.Vector4(),bend={value:0};
+    const shields={lidWorld:{value:inverse},lidProfile:{value:profile},lidBend:bend};
+    const localEye=()=>inverse.copy(root.matrixWorld).invert();
+    function shadeEye(node){
+      if(!node.isMesh)return;
+      const material=node.material=node.material.clone();
+      node.onBeforeRender=localEye;
+      material.customProgramCacheKey=()=> 'br-ocular-arc-03';
+      material.onBeforeCompile=shader=>{
+        Object.assign(shader.uniforms,shields);
+        shader.vertexShader='uniform mat4 lidWorld; varying vec2 lidPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
+          '#include <project_vertex>\nlidPoint=(lidWorld*modelMatrix*vec4(transformed,1.0)).xy;');
+        shader.fragmentShader='uniform vec4 lidProfile; uniform float lidBend; varying vec2 lidPoint;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+          #include <clipping_planes_fragment>
+          float lidU=lidPoint.x*lidProfile.x;
+          float lidH=1.0-lidU*lidU;
+          float lidArc=lidBend*lidH+lidProfile.w*lidU;
+          float lidRound=sqrt(max(0.0,lidH));
+          if(lidH<=0.0||lidPoint.y>lidArc+lidProfile.y*lidRound||lidPoint.y<lidArc+lidProfile.z*lidRound)discard;
+        `);
+      }
+    }
+    shadeEye(whiteBall);iris.traverse(shadeEye);
+    // Each ribbon follows the convex cornea. Its endpoints taper into the
+    // canthi, so the outer flick remains continuous when the eyelids meet.
+    const N=40,rows=2*(N+1),coords=new Float32Array(rows*2*3),index=[];
+    const arcX=new Float32Array(N+1),arcY=new Float32Array(N+1);
+    for(let i=0;i<=N;i++){
+      arcX[i]=-Math.cos(PI*i/N);arcY[i]=Math.sin(PI*i/N);
+      if(!i)continue;
+      for(let j=0;j<=rows;j+=rows){
+        const v=j+2*i;
+        index.push(v-2,v-1,v,v,v-1,v+1)
+      }
+    }
+    const edgeGeo=new T.BufferGeometry(),pos=new T.BufferAttribute(coords,3).setUsage(T.DynamicDrawUsage);
+    edgeGeo.setIndex(index);edgeGeo.setAttribute('position',pos);
+    const lineMat=new T.MeshBasicMaterial({side:T.DoubleSide,color:kind==='panda'?0x0d0a16:kind==='rabbit'?0x381a26:0x22131c});
+    const lashes=add(edgeGeo,lineMat,0,0,0,root);lashes.name=kind+'-lashes-'+side;lashes.frustumCulled=false;
+    const update=(aperture,smile,closure,effort)=>{
+      const shut=closure>=.967,open=shut?0:1-closure;
+      whiteBall.visible=iris.visible=!shut;
+      whiteBall.castShadow=false;
+      const squeeze=smile*smile,near=1-open;
+      const arc=unit*((-.031+.085*smile+.013*effort)*near+(.022*squeeze+.008*effort)*open);
+      const tilt=unit*(.003+.015*effort-.009*smile);
+      const up=unit*open*(.118*aperture-.035*squeeze-.036*effort);
+      const low=unit*open*(-.120*aperture+.070*squeeze+.025*effort);
+      const radius=.113*unit;
+      profile.set(side/radius,up,low,tilt);bend.value=arc;
+      for(let i=0;i<=N;i++){
+        const u=arcX[i],r=arcY[i],h=r*r,base=arc*h+tilt*u;
+        const outer=Math.max(0,(u-.82)/.18),flick=outer*outer;
+        const x=u*side*radius;
+        for(let row=0;row<2;row++){
+          const y=base+(row?low:up)*r;
+          const thick=unit*(row?.005*open:(.0115+.003*effort+.002*near))*(.20+.80*Math.sqrt(r));
+          const z=unit*(.018+.048*Math.sqrt(Math.max(0,h-(y/(.131*unit))**2)));
+          const v=2*i+rows*row;
+          const tail=row?0:flick*unit*(wing?.021:.010)*(.43+.57*open);
+          pos.setXYZ(v,x,y-thick,z);
+          pos.setXYZ(v+1,x+side*tail,y+thick+tail*(wing?.96:.7),z+.0008)
+        }
+      }
+      pos.needsUpdate=true
+    };
+    update(1,0,0,0);return update
+  }
+

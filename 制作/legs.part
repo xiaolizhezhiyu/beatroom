@@ -1,0 +1,46 @@
+    const legs=[],arms=[],fingers=[];
+    a.name='artist-'+kind;torso.name=kind+'-pelvis';head.name=kind+'-head';
+    // The parent of a foot is the artist's floor origin, independently of chest sway.
+    if(bear||cat){
+      const trousers=knit(bear?0x22222d:0x2b3543,.005),crease=knit(bear?0x34323c:0x3a4757);
+      const welt=paint(0x43382f,.22),sole=paint(0xede2cc,.09),leather=paint(bear?0x231e26:0x9c452d,.26);
+      const shapeLeg=(p,top,end,m)=>{
+        add(shape('cloth'+top+end,()=>new T.CylinderGeometry(top,end,.424,20)),m,0,-.20,0,p);
+        oval(p,0,-.382,0,end,.101,end,m)
+      };
+      for(const d of [-1,1]){
+        const upper=group(0,0,0,a),lower=group(0,0,0,a),shoe=group(0,0,0,a),shade=group(0,.027,0,a);
+        shoe.name=kind+'-shoe-'+d;upper.name=kind+'-thigh-'+d;lower.name=kind+'-knee-'+d;
+        shapeLeg(upper,.189,.162,trousers);shapeLeg(lower,.163,.137,trousers);
+        oval(upper,0,-.01,0,.184,.144,.168,trousers);
+        oval(lower,0,0,0,.161,.123,.163,trousers);
+        for(let j=0;j<2;j++)oval(lower,0,-.236-j*.052,.008,.157,.036,.152,j?trousers:crease).rotation.z=d*(j?.114:-.088);
+        cyl(.151,.062,crease,0,-.301,0,lower,24);
+        rod([d*.158,-.018,.012],[d*.15,-.249,.019],.006,crease,lower);
+        // Layered vulcanised sole, padded quarter, contrasting toe, tongue and crossed laces.
+        oval(shoe,0,-.057,.066,.187,.064,.307,welt);
+        oval(shoe,0,-.03,.068,.19,.063,.306,sole);
+        oval(shoe,0,.046,.056,.18,.123,.278,leather);
+        oval(shoe,0,.049,.228,.17,.088,.145,sole);
+        oval(shoe,0,.103,.064,.121,.087,.136,leather);
+        oval(shoe,0,.113,-.041,.162,.053,.161,leather);
+        for(let j=0;j<3;j++){
+          const y=.181-.014*j,z=.091+j*.044;
+          for(const side of [-1,1]){
+            oval(shoe,side*.084,y-.014,z,.017,.013,.016,steel);
+            rod([side*.081,y,z],[-side*.076,y-.011,z+.041],.009,sole,shoe)
+          }
+        }
+        for(const side of [-1,1])rod([side*.167,.088,-.085],[side*.176,.032,.096],.014,sole,shoe);
+        const sm=new T.MeshBasicMaterial({map:glowMap,color:0x0a030c,transparent:true,depthWrite:false,opacity:.95});
+        const contact=add(shape('shoe-contact',()=>new T.PlaneGeometry(1.07,1.42)),sm,0,0,.078,shade);contact.rotation.x=-PI/2;
+        legs.push({upper,lower,shoe,shade})
+      }
+    }else for(const k of [-1,1]){
+      rod([.18*k,.76,0],[.235*k,.23,.008],.157,inky,a);
+      cyl(.161,.09,trim,.234*k,.314,.012,a,16);
+      oval(a,.245*k,.166,.078,.202,.143,.29,cream);
+      oval(a,.245*k,.116,.096,.208,.064,.302,inky);
+      oval(a,.245*k,.168,.24,.184,.092,.152,trim);
+      for(let l=0;l<2;l++)box(.176,.026,.035,ivory,.245*k,.276-l*.021,.163+l*.054,a).rotation.z=k*.11
+    }

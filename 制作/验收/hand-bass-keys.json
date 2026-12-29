@@ -1,0 +1,306 @@
+{
+  "scoreSHA256": "91ae0b22c98c7108831396dc8b77d7ee4a2d1da0da8ea97a06bbf7bb3fc75b9a",
+  "rigSHA256": "afb4ff0ba684b4959d2ad71f718f81688742f6b909eef56efde920dc94e1fc77",
+  "results": [
+    {
+      "song": 0,
+      "keyCount": 61,
+      "blackKeys": 25,
+      "sourceBass": 187,
+      "sourceKeys": 384,
+      "playedBass": 187,
+      "playedKeys": 384,
+      "tuning": [
+        23,
+        28,
+        33,
+        38,
+        43
+      ],
+      "fullFrames60": 9350,
+      "overlap60": {
+        "count": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "pianoMoveAt60fps": {
+        "count": 93490,
+        "p50": 0,
+        "p95": 0.010059,
+        "p99": 0.019448,
+        "max": 0.074558
+      },
+      "fingerKeyGap": {
+        "count": 384,
+        "p50": 0.0004,
+        "p95": 0.0004,
+        "p99": 0.0004,
+        "max": 0.0004
+      },
+      "fingerFretGap": {
+        "count": 187,
+        "p50": 0.0006,
+        "p95": 0.0006,
+        "p99": 0.0006,
+        "max": 0.0006
+      },
+      "fretWireGap": {
+        "count": 187,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "fingerPluckGap": {
+        "count": 187,
+        "p50": 0.00065,
+        "p95": 0.00065,
+        "p99": 0.00065,
+        "max": 0.00065
+      },
+      "wrongContacts": [],
+      "pausedReplayDrift": {
+        "count": 23,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "frames": 4945,
+      "maxMoveIn31ms": {
+        "count": 118656,
+        "p50": 0,
+        "p95": 0.015165,
+        "p99": 0.035362,
+        "max": 0.114162
+      },
+      "worstTiming": 5.71875,
+      "minimumHandSpacing": 0.321072,
+      "fingerOverlap": {
+        "count": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "minimumFretSpacing": 0.047446,
+      "maxPianoReach": {
+        "count": 49450,
+        "p50": 0.135101,
+        "p95": 0.169104,
+        "p99": 0.220372,
+        "max": 0.311277
+      },
+      "reachTiming": 112.09375,
+      "maxBassReach": {
+        "count": 19780,
+        "p50": 0.168279,
+        "p95": 0.183419,
+        "p99": 0.197513,
+        "max": 0.210649
+      }
+    },
+    {
+      "song": 1,
+      "keyCount": 61,
+      "blackKeys": 25,
+      "sourceBass": 81,
+      "sourceKeys": 1184,
+      "playedBass": 81,
+      "playedKeys": 1184,
+      "tuning": [
+        23,
+        28,
+        33,
+        38,
+        43
+      ],
+      "fullFrames60": 7982,
+      "overlap60": {
+        "count": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "pianoMoveAt60fps": {
+        "count": 79810,
+        "p50": 0.00069,
+        "p95": 0.01914,
+        "p99": 0.030598,
+        "max": 0.063964
+      },
+      "fingerKeyGap": {
+        "count": 1184,
+        "p50": 0.0004,
+        "p95": 0.0004,
+        "p99": 0.0004,
+        "max": 0.0004
+      },
+      "fingerFretGap": {
+        "count": 81,
+        "p50": 0.0006,
+        "p95": 0.0006,
+        "p99": 0.0006,
+        "max": 0.0006
+      },
+      "fretWireGap": {
+        "count": 81,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "fingerPluckGap": {
+        "count": 81,
+        "p50": 0.00065,
+        "p95": 0.00065,
+        "p99": 0.00065,
+        "max": 0.00065
+      },
+      "wrongContacts": [],
+      "pausedReplayDrift": {
+        "count": 20,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "frames": 4255,
+      "maxMoveIn31ms": {
+        "count": 102096,
+        "p50": 0,
+        "p95": 0.028015,
+        "p99": 0.046171,
+        "max": 0.119341
+      },
+      "worstTiming": 191.08,
+      "minimumHandSpacing": 0.323788,
+      "fingerOverlap": {
+        "count": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "minimumFretSpacing": 0.047591,
+      "maxPianoReach": {
+        "count": 42550,
+        "p50": 0.136737,
+        "p95": 0.217299,
+        "p99": 0.259516,
+        "max": 0.30774
+      },
+      "reachTiming": 227.8925,
+      "maxBassReach": {
+        "count": 17020,
+        "p50": 0.166092,
+        "p95": 0.17731,
+        "p99": 0.195834,
+        "max": 0.210649
+      }
+    },
+    {
+      "song": 2,
+      "keyCount": 61,
+      "blackKeys": 25,
+      "sourceBass": 82,
+      "sourceKeys": 1350,
+      "playedBass": 82,
+      "playedKeys": 1350,
+      "tuning": [
+        22,
+        28,
+        33,
+        38,
+        43
+      ],
+      "fullFrames60": 9159,
+      "overlap60": {
+        "count": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "pianoMoveAt60fps": {
+        "count": 91580,
+        "p50": 0.000592,
+        "p95": 0.021061,
+        "p99": 0.03334,
+        "max": 0.072714
+      },
+      "fingerKeyGap": {
+        "count": 1350,
+        "p50": 0.0004,
+        "p95": 0.0004,
+        "p99": 0.0004,
+        "max": 0.0004
+      },
+      "fingerFretGap": {
+        "count": 80,
+        "p50": 0.0006,
+        "p95": 0.0006,
+        "p99": 0.0006,
+        "max": 0.0006
+      },
+      "fretWireGap": {
+        "count": 80,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "fingerPluckGap": {
+        "count": 82,
+        "p50": 0.00065,
+        "p95": 0.00065,
+        "p99": 0.00065,
+        "max": 0.00065
+      },
+      "wrongContacts": [],
+      "pausedReplayDrift": {
+        "count": 21,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "frames": 4647,
+      "maxMoveIn31ms": {
+        "count": 111504,
+        "p50": 0,
+        "p95": 0.029802,
+        "p99": 0.049868,
+        "max": 0.12877
+      },
+      "worstTiming": 381.94375,
+      "minimumHandSpacing": 0.322379,
+      "fingerOverlap": {
+        "count": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "minimumFretSpacing": 0.047643,
+      "maxPianoReach": {
+        "count": 46470,
+        "p50": 0.135401,
+        "p95": 0.207241,
+        "p99": 0.254004,
+        "max": 0.320315
+      },
+      "reachTiming": 381.88125,
+      "maxBassReach": {
+        "count": 18588,
+        "p50": 0.16949,
+        "p95": 0.189921,
+        "p99": 0.198284,
+        "max": 0.198284
+      }
+    }
+  ]
+}

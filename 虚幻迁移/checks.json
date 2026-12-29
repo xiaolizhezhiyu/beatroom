@@ -1,0 +1,95 @@
+{
+  "reader": "4.5.3 LTS",
+  "unreal_tested": false,
+  "fbx": {
+    "SM_BR_Vocal": {
+      "triangles": 170958,
+      "max_bounds_error_m": 2.980232238769531e-07,
+      "uv": 1,
+      "color": "Col",
+      "slots": 8
+    },
+    "SM_BR_Bass": {
+      "triangles": 168670,
+      "max_bounds_error_m": 2.384185791015625e-07,
+      "uv": 1,
+      "color": "Col",
+      "slots": 5
+    },
+    "SM_BR_Drums": {
+      "triangles": 116292,
+      "max_bounds_error_m": 2.384185791015625e-07,
+      "uv": 1,
+      "color": "Col",
+      "slots": 5
+    },
+    "SM_BR_Keys": {
+      "triangles": 125654,
+      "max_bounds_error_m": 3.5762786865234375e-07,
+      "uv": 1,
+      "color": "Col",
+      "slots": 5
+    },
+    "SM_BR_Guitar": {
+      "triangles": 174288,
+      "max_bounds_error_m": 2.384185791015625e-07,
+      "uv": 1,
+      "color": "Col",
+      "slots": 6
+    },
+    "SM_BR_DrumKit": {
+      "triangles": 97716,
+      "max_bounds_error_m": 2.980232238769531e-07,
+      "uv": 1,
+      "color": "Col",
+      "slots": 6
+    },
+    "SM_BR_StagePiano": {
+      "triangles": 16644,
+      "max_bounds_error_m": 3.8743019104003906e-07,
+      "uv": 1,
+      "color": "Col",
+      "slots": 4
+    },
+    "SM_BR_Club": {
+      "triangles": 56298,
+      "max_bounds_error_m": 7.152557373046875e-07,
+      "uv": 1,
+      "color": "Col",
+      "slots": 8
+    }
+  },
+  "wav": {
+    "channels": 2,
+    "sample_rate": 48000,
+    "seconds": 8.75
+  },
+  "cache": {
+    "mesh_parts": 891,
+    "masks": 5,
+    "frames": [
+      1,
+      210
+    ],
+    "vocal_m": [
+      [
+        -0.1925782561302185,
+        -1.4343631267547607,
+        2.4945266246795654
+      ],
+      [
+        0.05943658575415611,
+        -1.849241852760315,
+        2.4614322185516357
+      ],
+      [
+        0.02231518179178238,
+        -1.406895399093628,
+        2.4727673530578613
+      ]
+    ],
+    "max_error_m": 0.0,
+    "mesh_with_vertex_color": 891,
+    "mesh_with_uv": 891
+  }
+}

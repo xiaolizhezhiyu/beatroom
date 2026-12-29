@@ -1,0 +1,28 @@
+    if(i>0){
+      const seat=group(1.485,.048,.538,props),cover=paint(i===1?0x704431:0x8c4530,.21);
+      seat.name='singer-stool';seat.rotation.y=-.13;
+      for(const d of [-1,1])for(const k of [-1,1]){
+        rod([d*.373,0,k*.294],[d*.312,.343,k*.268],.041,wood,seat);
+        cyl(.049,.052,gold,d*.372,.028,k*.292,seat,14)
+      }
+      for(const [y,s,m] of [[.281,.128,wood],[.393,.218,cover],[.478,.032,gold],[.497,.046,cover]]){
+        const cushion=add(shape('tufted-seating',()=>new T.BoxGeometry(2,2,2)),m,0,y,0,seat);
+        cushion.scale.set(.494,s*.5,.391)
+      }
+      for(let k=-3;k<=3;k++)oval(seat,k*.128,.393,.413,.016,.016,.008,gold);
+      const footshade=add(new T.PlaneGeometry(2.65,1.83),new T.MeshBasicMaterial({map:glowMap,color:0x130a11,transparent:true,opacity:.95,depthWrite:false}),0,.012,0,seat);
+      footshade.rotation.x=-PI/2
+    }
+    const spill=add(shape('artistPool',()=>new T.PlaneGeometry(4.48,3.38)),new T.MeshBasicMaterial({map:glowMap,color:[0xffc390,0x87b6ff,0xffca82][i],transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.33}),.93,.052,1.52,props);
+    spill.rotation.x=-PI/2;
+    const halos=[];
+    for(const k of [-1,1]){
+      const x=k*(i===1?3.48:3.21);
+      const lamp=group(x,4.37,-4.45,props);
+      const tint=i===1?0x86d4ff:i===2?0xffc586:k<0?0xf3d9ff:0xc492ff;
+      cyl(.234,.36,black,0,0,0,lamp).rotation.x=Math.PI/2;
+      cyl(.199,.04,steel,0,0,.191,lamp).rotation.x=Math.PI/2;
+      cyl(.178,.042,flat(0xffefd8),0,0,.211,lamp).rotation.x=Math.PI/2;
+      glow(0,0,.245,1.64,0xfff2db,.9,lamp);
+      halos.push(glow(0,0,.28,5.2,tint,.74,lamp))
+    }

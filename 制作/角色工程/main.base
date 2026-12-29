@@ -1,0 +1,540 @@
+const $=id=>document.getElementById(id);
+const ui={menu:$('menu'),top:$('top'),overlay:$('overlay'),panel:$('panel'),hud:$('hud'),deck:$('playCanvas')};
+const theme=['#ff684a','#69d8ff','#ffb04d'],levels=['入门','标准','困难'];
+const sound=createSound(),classic=createPlay(ui.deck),relay=createRelay(ui.deck,recordSolo),scratch=createScratch($('scratchCanvas'));
+const scratchCanvas=$('scratchCanvas');
+let play=relay,parts=[],phrases=[],total=0,streak=0,longest=0,judged=0,missed=0,energy=0,soloInput=false;
+const relayOn=()=>play===relay;
+const scratching=t=>relayOn()&&parts.some(p=>t>=p.start&&t<p.end);
+const period=()=>60/track().bpm;
+const colors=['#6FE1FF','#FFBA58','#FF7966','#AFA2FF'];
+const musicians=['贝斯手','鼓手','主唱','键盘手'];
+const sectionsEN=['BASS','DRUMS','VOCALS','KEYS'];
+let focusLane=-1,editShots=[],watch=false,view=-2,viewTimer,touchView=null,watchCuts=[];
+function revealView(){
+  if(!watch||mode!=='play')return;
+  document.body.classList.remove('watchQuiet');
+  clearTimeout(viewTimer);
+  viewTimer=setTimeout(()=>{if(watch&&mode==='play')document.body.classList.add('watchQuiet')},3500)
+}
+function selectView(k){
+  view=k;
+  for(const b of $('viewbar').children){
+    const v=+b.dataset.view;
+    b.classList.toggle('sel',v===k);b.style.setProperty('--tone',colors[v]||'#fff3db')
+  }
+  revealView()
+}
+for(const b of $('viewbar').children)b.onclick=()=>selectView(+b.dataset.view);
+function planShow(){
+  const jump=period()*12;
+  let last=-1;
+  const turns=[0,0,0,0];
+  watchCuts=[];
+  for(let t=0;t<lengthSec();t+=jump){
+    const votes=[0,0,0,0];
+    for(let n=t;n<t+jump&&n<lengthSec();n+=.04){
+      const i=Math.floor((track().start+n)*50)*9;
+      votes[0]+=(MOTION[i]||0)*1.52;
+      votes[1]+=Math.max(MOTION[i+1]||0,MOTION[i+2]||0);
+      votes[2]+=(MOTION[i+3]||0)*.70;
+      votes[3]+=(MOTION[i+4]||0)*1.75
+    }
+    for(let j=0;j<4;j++)votes[j]/=1+turns[j]*.34;
+    if(last>=0)votes[last]=0;
+    const lane=watchCuts.length%4===0?-1:votes.indexOf(Math.max(...votes));
+    if(lane>=0)turns[lane]++;
+    watchCuts.push({t,lane});last=lane
+  }
+}
+// Keep the soloist's whole route in one shot. Between these sections use the audible band part.
+const blockingCuts=[
+  [[0,3.38,-1],[3.38,7.21,2],[8.15,11.35,0,'detail'],[12,18.12,2,'travel'],[18.12,21.66,-1],[21.66,26.14,2],
+   [29.7,32,1,'detail'],[32.1,36.41,2,'travel'],[40.1,43.2,3],[43.2,45.3,-1],[45.3,49.77,2,'duet'],
+   [49.77,53.62,2,'travel'],[53.62,56.86,2],[57,59.3,0,'detail'],[59.3,64.9,2],[66,70.1,2,'travel'],
+   [75,78.39,-1],[81.2,86.55,2,'duet'],[88.03,91.5,2],[93.94,97.7,3,'detail'],[100,104.56,2,'travel'],
+   [106,112.32,2,'duet'],[114.5,118,-1],[122.03,126.12,2],[126.12,130.12,2,'travel'],[132.9,136.18,1],
+   [138.16,143.48,2,'duet'],[143.48,147.5,2,'travel'],[147.5,151.6,2],[151.6,157,-1]],
+  [[0,3.14,-1],[3.14,8.12,2,'travel'],[9.39,14.24,2,'travel'],[14.24,17.16,3,'detail'],[18.11,24.1,2,'travel'],
+   [25.13,29.27,2],[30.72,33.31,0,'detail'],[33.31,39.52,2,'travel'],[39.52,42.65,-1],[42.65,48.76,2,'travel'],
+   [49.5,52.1,1,'detail'],[52.1,57.02,2],[57.02,61.93,2],[63.2,67.4,3],[69.08,75.94,2,'travel'],
+   [80.2,86.47,2,'travel'],[91.31,94.12,3,'detail'],[96.85,101.3,2],[106.8,113.95,2,'travel'],[114,117,-1],
+   [117,122.01,2,'travel'],[123,126.82,2],[129.1,135,-1]],
+  [[0,2.74,-1],[2.74,7.19,2],[7.19,12.94,2,'travel'],[13.11,16.81,0,'detail'],[16.81,20.75,2,'travel'],
+   [20.75,22.27,1],[22.27,28.84,2,'travel'],[29,32.44,2],[32.44,35.94,2,'duet'],[35.94,40.5,2,'travel'],
+   [40.5,44.9,2],[49.15,51.19,3,'detail'],[51.19,55.87,2,'travel'],[58,63.47,2,'duet'],[63.47,67.5,-1],
+   [70.41,74.92,2,'travel'],[77.1,82.41,2,'travel'],[84.72,89.76,2],[93.51,96.67,3,'detail'],[98.36,104.73,2,'travel'],
+   [108.3,113.31,2,'duet'],[113.31,118.08,2,'travel'],[120.57,124.86,2],[127.33,132.26,2,'travel'],
+   [136.33,139.23,1],[139.23,154,-1]]
+];
+function watchCamera(t){
+  const auto=view===-2,cut=watchCuts[Math.max(0,Math.floor(t/(period()*12)))];
+  const active=auto?blockingCuts[index].find(c=>t>=c[0]&&t<c[1]):null;
+  const lane=auto?(active?.[2]??cut?.lane??-1):view;
+  if(lane<0)return null;
+  const mode=active?.[3]||'portrait';
+  const start=active?.[0]??cut?.t??0;
+  return {lane,mode,strength:auto?.933+.064*Math.min(1,Math.max(0,(t-start)/3.1)):1,speed:auto?4.1:5.4}
+}
+function caption(lane,echo=false){
+  const el=$('featured');
+  el.hidden=lane<0;
+  if(lane<0)return;
+  const key=lane+':'+echo;
+  if(key===el.dataset.key)return;
+  el.dataset.key=key;
+  el.style.setProperty('--tone',colors[lane]);
+  el.querySelector('small').textContent=(echo?'REPLAY   /   ':'0'+(lane+1)+'   /   ')+sectionsEN[lane];
+  el.querySelector('span').textContent=(echo?'即兴回放　':'')+musicians[lane];
+  el.animate([{opacity:0,transform:'translateX(-16px)'},{opacity:1,transform:'none'}],{duration:320})
+}
+function focusOn(lane){
+  if(mode!=='menu')return;
+  focusLane=lane;
+  document.body.classList.toggle('focusing',lane>=0);
+  $('focusBar').hidden=lane<0;
+  [...$('focusBar').children].forEach((b,i)=>{b.classList.toggle('sel',i===lane);b.style.setProperty('--tone',colors[i]||'#fff')});
+  caption(lane);
+  if(lane>=0){hits[lane]=1;if(!preview)audition()}
+}
+[...$('focusBar').children].forEach((b,k)=>b.onclick=()=>focusOn(k===4?-1:k));
+function buildShots(notes){
+  editShots=[];
+  let last=-3,previous=-1;
+  for(let i=0;i<notes.length;i++){
+    const [at,lane,hold]=notes[i];
+    const before=at-(notes[i-1]?.[0]??-4),after=(notes[i+1]?.[0]??(at+2))-at;
+    if(lane<0||lane===previous||at-last<2.65||before<.31||after<.31)continue;
+    if(parts.some(p=>at>=p.start-1&&at<p.end+1)||phrases.some(p=>at>p.start-1.8&&at<p.end+8*period()+.95))continue;
+    const stay=Math.min(1.3,Math.max(.18,after-.27,hold-.06));
+    editShots.push({lane,at,stay,hold});
+    last=at;previous=lane
+  }
+}
+function direction(t){
+  if(mode==='menu'||mode==='options')return focusLane<0?null:{lane:focusLane,strength:1,menu:true,speed:5};
+  if(watch&&['play','paused','resuming'].includes(mode))return watchCamera(t);
+  if(!relayOn()||!['play','paused','resuming'].includes(mode))return null;
+  const beat=period();
+  const take=phrases.find(p=>t>=p.end-.07&&t<p.end+beat*8);
+  if(take){
+    const offset=t-take.end;
+    const tally=[0,0,0,0];
+    for(const n of take.notes)tally[n.lane]++;
+    const best=Math.max(...tally);
+    const lane=take.notes.find(n=>tally[n.lane]===best)?.lane??[2,0,1][index];
+    if(offset<beat*8-.52){
+      return {lane,strength:1,speed:5.1,echo:true,recorded:!!best}
+    }
+    return null
+  }
+  const cue=editShots.find(n=>t>n.at-.71&&t<n.at+n.stay);
+  if(!cue)return null;
+  const width=Math.min(1,Math.max(.10,(innerWidth/innerHeight-.76)/.81));
+  const u=Math.max(0,Math.min(1,(t-cue.at+.71)/.54,(cue.at+cue.stay-t)/.3));
+  const amount=cue.hold>.55?.243:.174;
+  return {lane:cue.lane,strength:amount*width*u*u*(3-2*u),speed:8}
+}
+function recordSolo(lane,step,start){
+  const phrase=phrases.find(p=>Math.abs(p.start+step*period()-start)<.02);
+  if(!phrase)return;
+  soloInput=true;
+  sound.instrument(lane,index,step);
+  phrase.notes.push({lane,step,time:start+8*period(),queued:false,lit:false});
+}
+function loopTake(t,running){
+  for(const phrase of phrases)for(const note of phrase.notes){
+    const dt=note.time-t;
+    if(running&&!note.queued&&dt<.22){
+      if(dt>-.17)sound.instrument(note.lane,index,note.step,true,Math.max(0,dt));
+      note.queued=true
+    }
+    if(!note.lit&&dt<=0){
+      if(dt>-.22)hits[note.lane]=1;
+      note.lit=true
+    }
+  }
+}
+function prepareNotes(){
+  const notes=track().notes.filter(n=>n[3]<=level);
+  parts=[];phrases=[];judged=missed=streak=longest=energy=0;
+  $('markers').innerHTML='';$('combo').hidden=true;
+  if(!relayOn())return notes;
+  scratch.reset(track(),index,level);
+  parts=scratch.sections();
+  const beat=period();
+  phrases=[9,[64,70,78][index]].map(t=>{
+    const start=track().phase+Math.round((t-track().phase)/beat)*beat;
+    return {start,end:start+beat*8,notes:[]}
+  });
+  const events=notes.filter(n=>!parts.some(p=>n[0]+n[2]>=p.start-.4&&n[0]<=p.end+.82)
+                      &&!phrases.some(p=>n[0]+n[2]>=p.start-1.24&&n[0]<=p.end+8*beat+.87));
+  for(const p of phrases)for(let step=0;step<8;step++)events.push([p.start+step*beat,-1,0,0,step]);
+  for(const p of [...parts,...phrases]){
+    const mark=document.createElement('i');
+    if(p.notes)mark.className='improv';
+    mark.style.left=100*p.start/lengthSec()+'%';mark.style.width=100*(p.end-p.start)/lengthSec()+'%';$('markers').appendChild(mark)
+  }
+  total=events.length+scratch.stats().total;
+  events.sort((a,b)=>a[0]-b[0]);buildShots(events);return events
+}
+function getResult(){
+  const r=play.stats();if(!relayOn())return r;
+  const d=scratch.stats(),perfect=r.perfect+d.perfect,good=r.good+d.good,miss=r.miss+d.miss;
+  const count=perfect+good+miss,points=perfect+.6*good;
+  if(count>judged){
+    if(miss>missed)streak=0;
+    else{
+      const before=streak;streak+=count-judged;longest=Math.max(longest,streak);
+      if(Math.floor(streak/12)>Math.floor(before/12)){energy=1.7;sound.crowd()}
+    }
+    judged=count;missed=miss
+  }
+  return {score:Math.round(1e6*points/total),accuracy:count?100*points/count:100,perfect,good,miss,combo:streak,maxCombo:longest}
+}
+function instruct(text){
+  const coach=$('coach');if(coach.textContent!==text)coach.textContent=text;
+  coach.hidden=!text
+}
+function updateConcert(t,running){
+  const dj=scratching(t);
+  if(relayOn()){
+    scratch.draw(t,!running);
+    loopTake(t,running);
+  }
+  const round=phrases.find(p=>t>=p.end-.05&&t<p.end+period()*8-.12);
+  scratchCanvas.hidden=!dj;ui.deck.hidden=dj||!!round;
+  if(running)sound.setMix(dj?.31:0);
+  play.draw(t,!running);
+  const r=getResult(),combo=$('combo');
+  combo.hidden=!relayOn()||r.combo<2;
+  if(!combo.hidden&&combo.dataset.n!==String(r.combo)){combo.dataset.n=r.combo;combo.innerHTML=r.combo+'<b>COMBO</b>'}
+  $('coach').classList.toggle('short',t>=0);
+  let hint='';
+  if(t<-.08)hint=relayOn()?'外圈合拢时点乐手或按 D F J K，长音按住':'音符到线时按 D F J K，长条按住';
+  else if(round&&!round.notes.length)hint='乐队示范';
+  else if(!dj&&parts.some(p=>p.start-t<1.55&&t<p.start))hint='准备搓碟　←　→';
+  instruct(hint);
+  return r
+}
+document.querySelectorAll('.atmo').forEach((el,i)=>el.style.setProperty('--wall','url("'+ROOMS[i]+'")'));
+const hits=[0,0,0,0],inputSources=new Map();
+const read=(k,f)=>{try{return localStorage.getItem('br:'+k)??f}catch{return f}};
+function save(k,v){try{localStorage.setItem('br:'+k,v)}catch{}}
+let volume=Number(read('volume',.72)),delay=Number(read('delay',0)),level=Number(read('level',1));
+let index=0,scroll=0,destination=0,drag=null,zoom=0,mode='menu',preview=false,quiet=false;
+let started=0,frozen=0,lastTick=0,token=0,noticeId,stage,prevTime=0,previousScore='',resumeAt;
+let previewClock=0;
+let transitionFrom=0;
+sound.setVolume(volume);
+function notice(msg){
+  clearTimeout(noticeId);$('notice').textContent=msg;$('notice').hidden=false;
+  noticeId=setTimeout(()=>$('notice').hidden=true,3000)
+}
+try{stage=makeStage($('stage'))}catch(e){
+  console.error(e);$('notice').hidden=false;$('notice').textContent='三维舞台需要 WebGL，请用 Chrome 或 Edge 开启图形加速。'
+}
+function format(sec){return Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0')}
+const track=()=>TRACKS[index],lengthSec=()=>track().end-track().start;
+const bestKey=()=>(relayOn()?'relay2-':'')+index+'-'+level;
+function volumeIcon(){
+  const active=preview&&!quiet&&volume>0;
+  $('volumeBtn').querySelector('use').setAttribute('href',active?'#volume':'#mute');
+  $('volumeBtn').title=active?'停止试听':'试听音乐';
+  $('volumeBtn').setAttribute('aria-label',$('volumeBtn').title)
+}
+function audition(){
+  if(quiet||mode!=='menu')return;
+  preview=true;volumeIcon();
+  previewClock=performance.now()/1000;
+  sound.preview(index).catch(()=>{preview=false;volumeIcon();notice('请点右上角的声音按钮开启试听')})
+}
+function showSong(){
+  $('song').textContent=track().name;
+  $('tempo').textContent=track().bpm+' BPM';$('duration').textContent=format(Math.round(lengthSec()));
+  document.documentElement.style.setProperty('--accent',theme[index]);
+  document.querySelectorAll('.atmo').forEach((el,i)=>el.classList.toggle('active',i===index));
+  [...$('dots').children].forEach((b,k)=>b.classList.toggle('sel',index===k));
+  [...$('difficulties').children].forEach((b,k)=>{b.classList.toggle('sel',level===k);b.setAttribute('aria-pressed',k===level)});
+  const best=Number(read(bestKey(),0));
+  $('best').innerHTML=(best?'最佳 '+best.toLocaleString()+'　':'')+'乐手特写　'+['D','F','J','K'].map((k,i)=>'<button aria-label="'+musicians[i]+'特写" title="'+musicians[i]+'"><kbd>'+k+'</kbd></button>').join('');
+  [...$('best').children].forEach((b,i)=>b.onclick=()=>focusOn(i));
+}
+function chooseStyle(key){
+  watch=key==='watch';document.body.classList.toggle('watchSelected',watch);
+  $('start').lastChild.textContent=watch?'观看现场':'开始演出';
+  play=key==='classic'?classic:relay;
+  for(const b of $('styles').children){
+    b.classList.toggle('sel',b.dataset.style===key);
+    b.setAttribute('aria-pressed',b.dataset.style===key)
+  }
+  $('story').textContent=watch?'自动导播　·　点击乐手切换机位':relayOn()?'跟拍接力　·　即兴编曲　·　黑胶搓碟':'四轨下落　·　双押与长按';
+  play.resize(innerWidth,innerHeight);showSong()
+}
+for(const b of $('styles').children)b.onclick=()=>{if(mode==='menu'){chooseStyle(b.dataset.style);if(!preview)audition()}};
+function shift(step){
+  if(mode!=='menu')return;
+  if(focusLane>=0){focusOn((focusLane+step+4)%4);return}
+  destination+=step;index=(destination%3+3)%3;showSong();audition();
+  $('picker').animate([{opacity:.68,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:280})
+}
+TRACKS.forEach((song,k)=>{
+  const b=document.createElement('button');b.title=song.name;b.setAttribute('aria-label',song.name);
+  b.onclick=()=>shift((k-index+4)%3-1);$('dots').appendChild(b)
+});
+$('next').onclick=()=>shift(1);$('prev').onclick=()=>shift(-1);
+[...$('difficulties').children].forEach((el,k)=>el.onclick=()=>{level=k;save('level',k);showSong();if(!preview)audition()});
+$('volumeBtn').onclick=()=>{
+  if(preview&&!quiet&&volume>0){quiet=true;preview=false;sound.stopPreview()}
+  else{quiet=false;if(!volume){volume=.7;sound.setVolume(volume);save('volume',volume)}audition()}
+  volumeIcon()
+};
+$('fullBtn').onclick=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+  catch{notice('请按 F11 切换全屏')}
+};
+const zone=$('stageZone');
+zone.onpointerdown=e=>{
+  if(drag||mode!=='menu'||e.button!==0)return;
+  drag={id:e.pointerId,x:e.clientX,at:performance.now(),base:scroll};
+  zone.setPointerCapture(e.pointerId);
+  if(!preview)audition()
+};
+zone.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(focusLane>=0)return;
+  scroll=drag.base+Math.max(-1,Math.min(1,(drag.x-e.clientX)/(innerWidth*.44)))
+};
+zone.onpointerup=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=drag.x-e.clientX, speed=dx/Math.max(10,performance.now()-drag.at);
+  drag=null;
+  if(Math.abs(dx)>Math.min(75,innerWidth*.13)||Math.abs(speed)>.48&&Math.abs(dx)>16)shift(Math.sign(dx));
+  else if(Math.abs(dx)<10){
+    const player=stage?.performerAt(e.clientX,e.clientY)??-1;
+    if(focusLane>=0)focusOn(player<0||focusLane===player?-1:player);
+    else if(player>=0&&Math.abs(scroll-destination)<.09)focusOn(player);
+    else if(e.clientX<innerWidth*.22)shift(-1);
+    else if(e.clientX>innerWidth*.78)shift(1);
+    else if(e.clientY>innerHeight*.18)enterStage()
+  }
+};
+zone.onpointercancel=()=>{drag=null};
+let lastWheel=-1000;
+window.addEventListener('wheel',e=>{
+  const now=performance.now(),v=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+  if(mode==='menu'&&now-lastWheel>460&&Math.abs(v)>12){shift(Math.sign(v));lastWheel=now}
+},{passive:true});
+function resize(){stage?.resize(innerWidth,innerHeight);play.resize(innerWidth,innerHeight);scratch.resize(innerWidth,innerHeight)}
+window.addEventListener('resize',resize);resize();chooseStyle('relay');
+function setMenu(show){
+  ui.menu.classList.toggle('away',!show);ui.menu.inert=!show;ui.top.hidden=!show;
+  document.body.classList.toggle('playing',!show)
+}
+function dismiss(){ui.overlay.hidden=true;ui.panel.innerHTML='';document.body.classList.remove('showEnded')}
+function dialog(html){ui.panel.innerHTML=html;ui.overlay.hidden=false}
+function settings(){
+  if(mode!=='menu')return;
+  mode='options';
+  dialog('<h2>玩法与设置</h2><p>左右滑动选曲。点模型上的乐手可看特写，左右切人，按 Esc 回到全景。乐手接力中，外圈缩到唱片边缘时点亮起的乐手，或按 <kbd>D</kbd> 贝斯、<kbd>F</kbd> 鼓、<kbd>J</kbd> 主唱、<kbd>K</kbd> 键盘。长音按住，双押同时按。</p><p>金色段落可以即兴演奏，每拍任选一位乐手，八拍后自动回放。蓝色段落切换到搓碟，箭头进中圈时左右划动，或按 ← →。</p><p>经典四轨中，音符到线时按对应键。看演出时按 D F J K 切换乐手，W 回全景，A 开启自动导播。按空格或 Esc 暂停。</p><label for="gain">音量 <span id="value"></span></label><input id="gain" type="range" min="0" max="100"><label for="offset">打击校准 <span id="ms"></span></label><input id="offset" type="range" min="-250" max="250" step="5"><p>听到鼓点时音符已经越过判定线，可向右调。</p><button id="back" class="cta">完成</button>');
+  $('gain').value=volume*100;$('offset').value=delay;
+  function labels(){$('ms').textContent=(delay>0?'+':'')+delay+' ms';$('value').textContent=Math.round(volume*100)+'%'}
+  $('gain').oninput=e=>{volume=+e.target.value/100;sound.setVolume(volume);save('volume',volume);volumeIcon();labels()};
+  $('offset').oninput=e=>{delay=+e.target.value;save('delay',delay);labels()};
+  $('back').onclick=()=>{dismiss();mode='menu'};labels()
+}
+$('settings').onclick=settings;
+function releaseInputs(){inputSources.clear();play.releaseAll();hits.fill(0)}
+function hideGame(){
+  ui.hud.hidden=ui.deck.hidden=scratchCanvas.hidden=$('viewbar').hidden=true;
+  clearTimeout(viewTimer);touchView=null;
+  document.body.classList.remove('watching','watchQuiet');
+  $('countdown').textContent='';instruct('');caption(-1);energy=0;
+}
+function home(){
+  token++;drag=null;dismiss();sound.stop();releaseInputs();
+  hideGame();setMenu(true);mode='menu';showSong();audition()
+}
+function begin(){
+  if(watch){
+    parts=[];phrases=[];releaseInputs();planShow();frozen=0;zoom=1;mode='play';
+    $('markers').innerHTML='';$('combo').hidden=true;ui.hud.hidden=false;
+    $('songHud').innerHTML=track().name+'<small>LIVE　/　'+track().bpm+' BPM</small>';
+    $('progress').style.width='0';$('viewbar').hidden=false;
+    document.body.classList.add('watching');selectView(-2);sound.start(index,0);
+    return
+  }
+  const notes=prepareNotes();
+  play.reset(notes);releaseInputs();lastTick=0;previousScore='';frozen=0;
+  $('songHud').innerHTML=track().name+'<small>'+levels[level]+'　/　'+track().bpm+' BPM</small>';
+  $('progress').style.width='0';ui.hud.hidden=false;ui.deck.hidden=false;
+  zoom=1;mode='play';sound.start(index,-2.38);
+  if(document.hidden)pause('background')
+}
+async function enterStage(){
+  if(!['menu','result','paused'].includes(mode))return;
+  const id=++token;
+  if(focusLane>=0)focusOn(-1);
+  drag=null;dismiss();hideGame();
+  transitionFrom=zoom;mode='enter';setMenu(false);preview=false;sound.stop();started=performance.now();
+  try{
+    await sound.unlock();
+    if(id!==token)return;
+    mode='zoom'
+  }catch(e){console.error(e);home();notice('音频加载失败，请用 Chrome 或 Edge 打开')}
+}
+$('start').onclick=enterStage;
+function pause(reason){
+  if(mode!=='play'&&mode!=='resuming')return;
+  if(mode==='play')frozen=sound.pause();
+  for(const p of phrases)for(const n of p.notes)if(n.time>frozen)n.queued=false;
+  mode='paused';document.body.classList.remove('watchQuiet');releaseInputs();$('countdown').textContent='';
+  const title=reason==='background'?'切到后台，已暂停计分':'演出暂停';
+  dialog('<h2>'+title+'</h2><p>'+track().name+'　·　'+format(Math.max(0,frozen))+' / '+format(Math.round(lengthSec()))+'</p><button id="resume" class="cta">继续演出</button><div class="sub"><button id="retry">重新开始</button><button id="home">返回选曲</button></div>');
+  $('resume').onclick=resume;$('retry').onclick=enterStage;$('home').onclick=home
+}
+function resume(){
+  if(mode!=='paused')return;
+  dismiss();mode='resuming';resumeAt=performance.now()+1500;lastTick=0;
+  sound.unlock().catch(()=>pause())
+}
+$('pause').onclick=pause;
+function finish(){
+  if(watch){
+    sound.stop();releaseInputs();mode='result';hideGame();
+    dialog(showFilm.end(index));
+    $('advance').onclick=()=>{index=(index+1)%3;scroll=++destination;zoom=0;showSong();enterStage()};
+    $('retry').onclick=enterStage;$('home').onclick=home;return
+  }
+  const r=getResult(),grade=r.accuracy>=98?'S':r.accuracy>=90?'A':r.accuracy>=80?'B':r.accuracy>=65?'C':'D';
+  const best=Number(read(bestKey(),0));if(r.score>best)save(bestKey(),r.score);
+  sound.stop();releaseInputs();mode='result';hideGame();
+  dialog('<h2>'+track().name+'</h2><p>'+levels[level]+'　·　'+(r.score>best?'刷新最佳成绩':'演出结束')+'</p><div id="resultScore"><b>'+grade+'</b>'+r.score.toLocaleString()+'</div>'+
+    [['准确率',r.accuracy.toFixed(1)+'%'],['最高连击',r.maxCombo],...(relayOn()?[['即兴录制',phrases.reduce((v,p)=>v+p.notes.length,0)+' / 16'],['搓碟命中',(scratch.stats().perfect+scratch.stats().good)+' / '+scratch.stats().total]]:[]),['Perfect',r.perfect],['Good',r.good],['Miss',r.miss]].map(([k,v])=>'<div class="row">'+k+'<b>'+v+'</b></div>').join('')+
+    '<button class="cta" id="advance">下一首　'+TRACKS[(index+1)%3].name+'</button><div class="sub"><button id="retry">再来一次</button><button id="home">返回选曲</button></div>');
+  $('advance').onclick=()=>{destination++;index=(index+1)%3;scroll=destination;zoom=0;showSong();enterStage()};
+  $('retry').onclick=enterStage;$('home').onclick=home
+}
+const chartTime=()=>sound.position()-delay/1000;
+function strike(source,lane){
+  if(mode!=='play'||lane<0||inputSources.has(source))return;
+  const old=[...inputSources.values()].includes(lane);
+  inputSources.set(source,lane);
+  if(old)return;
+  soloInput=false;const scored=play.down(lane,chartTime());hits[lane]=scored?1:.5;if(!soloInput)sound.hit(lane)
+}
+function up(source){
+  if(!inputSources.has(source))return;
+  const lane=inputSources.get(source);inputSources.delete(source);
+  if(mode==='play'&&![...inputSources.values()].includes(lane))play.up(lane,chartTime())
+}
+const codes=['KeyD','KeyF','KeyJ','KeyK'];
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  const code=e.code,lane=codes.indexOf(code);
+  if(mode==='options'){if(code==='Escape')$('back').click();return}
+  if(code==='Space'||code==='Enter'||code.startsWith('Arrow'))e.preventDefault();
+  if(mode==='menu'){
+    if(lane>=0)focusOn(focusLane===lane?-1:lane);
+    if(code==='Escape')focusOn(-1);
+    if(code==='ArrowLeft')shift(-1);if(code==='ArrowRight')shift(1);
+    if(!watch&&(code==='ArrowUp'||code==='ArrowDown')){$('difficulties').children[(level+(code==='ArrowUp'?1:2))%3].click()}
+    if(code==='Enter'||code==='Space')enterStage()
+  }else if(mode==='paused'){
+    if(['Escape','Space','Enter'].includes(code))resume()
+  }else if(mode==='result'){if(code==='Escape')home();if(code==='Enter')enterStage()}
+  else if(['zoom','enter'].includes(mode)&&code==='Escape')home();
+  else if(['play','resuming'].includes(mode)){
+    if(['Space','Escape'].includes(code))pause();
+    if(watch){
+      if(mode!=='play')return;
+      if(lane>=0)selectView(lane);
+      if(code==='ArrowLeft'||code==='ArrowRight')selectView(((view<0?(watchCamera(sound.position())?.lane??0):view)+(code==='ArrowLeft'?3:1))%4);
+      if(code==='KeyA')selectView(-2);if(code==='KeyW')selectView(-1);return
+    }
+    if(mode==='play'&&scratching(chartTime())){
+      if(code==='ArrowLeft'||code==='ArrowRight')scratch.down(code==='ArrowLeft'?-1:1,chartTime());
+    }else if(lane>=0)strike(code,lane)
+  }
+});
+window.addEventListener('keyup',e=>up(e.code));
+window.addEventListener('pointerdown',e=>{
+  if(mode!=='play'||e.target.closest?.('button'))return;
+  if(watch){touchView={id:e.pointerId,x:e.clientX,y:e.clientY};revealView();return}
+  if(scratching(chartTime()))scratch.pointerDown(e.pointerId,e.clientX,e.clientY,chartTime());
+  else{
+    const lane=play.laneAt(e.clientX,e.clientY);
+    strike(e.pointerId,lane<0&&relayOn()?(stage?.performerAt(e.clientX,e.clientY)??-1):lane)
+  }
+});
+window.addEventListener('pointermove',e=>{
+  if(watch&&mode==='play'){revealView();return}
+  if(mode==='play'&&scratching(chartTime()))scratch.pointerMove(e.pointerId,e.clientX,e.clientY,chartTime())
+});
+window.addEventListener('pointerup',e=>{
+  if(!watch||mode!=='play'||!touchView||touchView.id!==e.pointerId)return;
+  const dx=e.clientX-touchView.x;touchView=null;
+  if(Math.abs(dx)>42)selectView(((view<0?(watchCamera(sound.position())?.lane??0):view)+(dx<0?1:3))%4);
+  else{const k=stage?.performerAt(e.clientX,e.clientY)??-1;if(k>=0)selectView(view===k?-1:k)}
+});
+for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{scratch.pointerUp(e.pointerId);up(e.pointerId)});
+// The browser chrome or a neighbouring panel can take focus while the stage
+// is still visible. Cancel stale inputs, but never stop the transport on blur.
+function cancelGestures(){
+  drag=null;touchView=null;scratch.cancelTouches();
+  if(watch)dragTime=null;
+  if(mode==='play'&&inputSources.size)releaseInputs()
+}
+window.addEventListener('blur',cancelGestures);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    cancelGestures();
+    if(!watch)pause('background');
+    if(preview)sound.stopPreview()
+  }else if(mode==='menu'&&preview)audition()
+});
+function countdown(n){
+  $('countdown').textContent=n>0?n:'';
+  if(n>0&&lastTick!==n){sound.tick();lastTick=n}
+}
+function render(now){
+  const dt=Math.min(.1,(now-prevTime)/1000),s=now/1000;prevTime=now;
+  if(!drag)scroll+=(destination-scroll)*(1-Math.exp(-dt*11));
+  if(mode==='enter'||mode==='zoom'){
+    const u=Math.min(1,(now-started)/1550);zoom=transitionFrom+(1-transitionFrom)*u*u*(3-2*u);
+    if(mode==='zoom'&&u===1)begin()
+  }
+  if(mode==='menu'||mode==='options')zoom+=(Number(focusLane>=0)-zoom)*(1-Math.exp(-dt*5.8));
+  let clock=s-previewClock;
+  if(mode==='resuming'){
+    countdown(Math.ceil((resumeAt-now)/500));
+    if(now>=resumeAt){sound.start(index,frozen);mode='play';revealView()}
+  }
+  if(mode==='play'||mode==='resuming'||mode==='paused'){
+    const running=mode==='play';
+    clock=running?sound.position():frozen;
+    if(running)countdown(Math.ceil(-clock/.8));
+  }
+  const previewAt=sound.previewTime();
+  const beats=(previewAt==null?clock-track().phase:previewAt-track().start-track().phase)*track().bpm/60;
+  const pulse=Math.exp(-5*(beats-Math.floor(beats)));
+  for(let j=0;j<4;j++)hits[j]*=Math.exp(-dt*6.5);
+  if(mode==='play')energy=Math.max(0,energy-dt*.82);
+  if(stage){
+    const shot=direction(clock-(watch?0:delay/1000));
+    if(['play','paused','resuming'].includes(mode))caption(watch?(shot?.lane??-1):(shot?.echo&&shot.recorded?shot.lane:-1),!watch);
+    const musicTime=['play','paused','resuming'].includes(mode)?(clock>=0?track().start+clock:null):sound.previewTime();
+    const targets=stage.draw(s,index,scroll,zoom,pulse,hits,relayOn()||focusLane>=0,energy,shot,musicTime,['play','paused','resuming'].includes(mode),watch,mode==='enter'||mode==='zoom');
+    if(targets)relay.setTargets(targets)
+  }
+  if(['play','paused','resuming'].includes(mode)){
+    const running=mode==='play';
+    const r=watch?null:updateConcert(clock-delay/1000,running),sec=Math.max(0,clock);
+    const line=watch?format(sec)+'<small>/ '+format(Math.round(lengthSec()))+'</small>':String(r.score).padStart(7,'0')+'<small>'+r.accuracy.toFixed(1)+'%　·　'+format(sec)+' / '+format(Math.round(lengthSec()))+'</small>';
+    if(previousScore!==line){$('metrics').innerHTML=line;previousScore=line}
+    $('progress').style.width=Math.min(100,100*sec/lengthSec())+'%';
+    if(running&&clock>=lengthSec())finish()
+  }
+  requestAnimationFrame(render)
+}
+ui.deck.hidden=true;requestAnimationFrame(render);

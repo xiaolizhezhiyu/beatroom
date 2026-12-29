@@ -1,0 +1,32 @@
+    if(cat){
+      const bass=group(-.022,.045,.434,torso);bass.rotation.z=.301;
+      buildStrings(bass,true);
+      // The strap wraps over the player's left shoulder to both strap buttons.
+      function strap(points,r,m){
+        const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+        add(new T.TubeGeometry(curve,20,r,8,false),m,0,0,0,torso)
+      }
+      strap([[-.756,-.184,.449],[-.547,.04,-.061],[-.322,.403,-.263],[.242,.604,-.14],[.352,.522,.212],[.035,.318,.453]],.043,earBrown);
+      strap([[.358,.526,.239],[.203,.429,.364],[.044,.331,.474]],.009,cream);
+      // The sleeved forearms stay attached to the torso. The paws follow the fingerboard.
+      for(const [j,hand] of hands.entries()){
+        hand.clear();bass.add(hand);hand.rotation.set(0,0,0);
+        const shoulder=j?[.369,.395,.05]:[-.369,.395,.05];
+        const elbow=j?[.587,.162,.262]:[-.631,.227,.348];
+        const cuff=j?[.493,.104,.465]:[-.479,.096,.604];
+        rod(shoulder,elbow,.123,jacket,torso);
+        oval(torso,...elbow,.124,.126,.126,jacket);
+        rod(elbow,cuff,.107,jacket,torso);
+        const edge=cuff.map((v,i)=>v*.76+elbow[i]*.24);
+        rod(edge,cuff,.115,trim,torso)
+      }
+      const pluck=hands[0],fret=hands[1];
+      pluck.position.set(-.357,.043,.178);
+      oval(pluck,-.044,.037,.01,.107,.091,.065,skin);
+      oval(pluck,.037,.072,-.01,.059,.038,.032,skin).rotation.z=-.4;
+      for(let j=0;j<2;j++)oval(pluck,.002+j*.045,-.032-j*.009,-.003,.026,.07,.035,skin).rotation.z=.19;
+      fret.position.set(.485,-.083,.084);
+      oval(fret,.006,-.016,-.012,.11,.074,.067,skin);
+      oval(fret,.025,.083,-.055,.045,.078,.032,skin);
+      for(let j=0;j<3;j++)oval(fret,(j-1)*.05,.044,.073,.027,.066-j*.007,.027,skin).rotation.z=.08*(j-1)
+    }

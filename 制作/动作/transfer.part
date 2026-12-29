@@ -1,0 +1,114 @@
+  // Relative optical measurements, always evaluated at concert time including after a seek.
+  function opticalPose(t){
+    if(t<0)return null;
+    const {n,fields,data,fps}=LIVE_POSE,L=fields.length,f=Math.min(n-1.001,Math.max(0,t*fps)),i=Math.floor(f),u=f-i;
+    const frame={sec:t};
+    // Zero-phase smoothing is limited to the monocular free arm. A seek reads
+    // the same neighbours as continuous play and the vocal clock never moves.
+    for(let j=0;j<L;j++){
+      const name=fields[j];
+      if(/^(wrist|depth|elbow)/.test(name)){
+        const sample=k=>data[Math.min(n-1,Math.max(0,k))*L+j];
+        const avg=k=>(sample(k-2)+4*sample(k-1)+6*sample(k)+4*sample(k+1)+sample(k+2))/16;
+        frame[name]=lerp(avg(i),avg(i+1),u)/12000
+      }else frame[name]=lerp(data[i*L+j],data[(i+1)*L+j],u)/12000
+    }
+    return frame
+  }
+  function mappedBandHead(actor,j,q){
+    if(!q||!j)return;
+    const name=['','bass','drums','keys','guitar'][j],r=actor.head.rotation;
+    r.x=lerp(r.x,.032+q[name+'Pitch']*.76,.66*q[name+'PitchWeight']);
+    r.y=lerp(r.y,q[name+'Turn']*.77,.62*q[name+'TurnWeight']);
+    r.z=lerp(r.z,q[name+'Tilt']*.65,.61*q[name+'TiltWeight'])
+  }
+  function trackedSinger(actor,p,q){
+    if(!q)return;
+    const r=actor.head.rotation,h=actor.torso.rotation;
+    const bow=p.gesture==='bow'?p.strength:0;
+    const bend=Math.max(0,q.pitch)*q.pitchWeight;
+    const lean=lerp(q.shoulder*.65,q.spine,.68*q.spineWeight);
+    h.z=lerp(h.z,lean,.78*q.shoulderWeight);
+    h.x=lerp(h.x,.016+.60*bend+.109*bow+.08*p.sit+.04*p.walk,.81*q.pitchWeight);
+    actor.torso.position.y-=.038*q.knee*q.kneeWeight;
+    // A seated bow compresses the cushion. It cannot drop the pelvis below the stool.
+    const sy=actor.torso.position.y;
+    actor.torso.position.y+=.5*(.609-sy+Math.hypot(.609-sy,.015))*p.sit;
+    r.z=lerp(r.z,q.roll*.84,.86*q.rollWeight);
+    r.y=lerp(r.y,q.yaw*.83-.13*p.yaw,.76*q.yawWeight);
+    r.x=lerp(r.x,q.pitch*.65-.099*h.x,.83*q.pitchWeight);
+    // Shoulder-arm contact stays in local coordinates. Damp depth ambiguity whenever the
+    // camera sees the arm end-on, while retaining the measured vertical accent.
+    const lift=q.lift*q.liftWeight;
+    for(let k=0;k<2;k++){
+      const foot=p.feet[k],observed=Math.max(0,lift*(k?1:-1));
+      // Blend the last footprint into the chair stance during the step itself.
+      // Static footprints already contain this offset.
+      const dir=k?1:-1,stand=1-p.sit;
+      if(p.walk>0&&p.sit>0){
+        foot.x=lerp(foot.x,dir*.287,p.sit);
+        foot.z=lerp(foot.z,(k?.39:.55)+dir*.038,p.sit);
+        foot.yaw=lerp(foot.yaw,dir*.126,p.sit);
+        foot.y=lerp(foot.y,.122,p.sit);foot.pitch*=stand
+      }
+      foot.y+=Math.max(0,.23*observed-(foot.y-.122))*.68*stand;
+      foot.pitch+=.39*observed*stand;
+      foot.x+=dir*.10*(q.stride-.62)*q.strideWeight*(1-p.walk)*stand
+    }
+    // Allow a pivot on the planted sole, but protect the toe box on tight turns.
+    const [l,rFoot]=p.feet;
+    const margin=.386+.116*(1-Math.cos(.5*(rFoot.yaw-l.yaw)));
+    const overlap=margin-(rFoot.x-l.x);
+    const shift=.25*(overlap+Math.hypot(overlap,.009));
+    l.x-=shift;rFoot.x+=shift
+  }
+  function singerMicDock(){return vec(-.89,1.85,2.73)}
+  function singerMicTilt(){return new T.Vector3(.23,.91,-.33).normalize()}
+  function makeFloorStand(actor){
+    const vec=(...a)=>new T.Vector3(...a);
+    const base=group(-.39,.038,2.76,actor.a.parent);base.name='Vocal · weighted microphone stand';
+    const black=paint(0x15151b,.42),chrome=paint(0x827a72,.71),rubber=paint(0x15151b,.1);
+    cyl(.257,.043,rubber,0,.024,0,base,48);
+    cyl(.236,.036,black,0,.058,0,base,48);
+    cyl(.068,.112,black,0,.108,0,base,28);
+    const pole=group(0,.11,0,base);pole.name='Vocal · boom';
+    cyl(.021,1.1,black,0,.55,0,pole,16);
+    cyl(.016,.91,chrome,0,1.553,0,pole,16);
+    cyl(.039,.116,black,0,1.096,0,pole,24);
+    for(let k=0;k<5;k++)cyl(.041,.004,chrome,0,1.058+.018*k,0,pole,20);
+    cyl(.052,.071,black,0,2.018,0,pole,24);
+    for(const side of [-1,1])box(.019,.084,.073,rubber,.049*side,2.072,0,pole).rotation.z=side*.19;
+    const mic=actor.hands[1].getObjectByName('wireless-mic');
+    const root=actor.a.parent,up=vec(0,1,0),q0=new T.Quaternion().setFromUnitVectors(up,singerMicTilt());
+    const inv=new T.Matrix4();
+    return t=>{
+      const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+      const take=t>=12.47;
+      mic.position.set(0,0,0);mic.quaternion.identity();
+      if(t<0){base.visible=false;return}
+      base.visible=true;
+      const slide=ease((t-76)/2.7)-ease((t-104.7)/2.44);
+      const cradle=singerMicDock();
+      if(!take){
+        mic.parent.updateWorldMatrix(true,false);
+        const local=inv.copy(root.matrixWorld).invert().multiply(mic.parent.matrixWorld);
+        const dest=new T.Matrix4().compose(cradle,q0,vec(-1.24,1.24,1.24));
+        const p=vec(0,0,0),rot=new T.Quaternion(),size=vec(1,1,1);
+        local.invert().multiply(dest).decompose(p,rot,size);
+        mic.position.copy(p);mic.quaternion.copy(rot)
+      }
+      const top=cradle.lerp(vec(-.88+1.71*slide,1.49+.22*slide,2.5),ease((t-12.96)/.91));
+      const grasp=(ease((t-77.36)/.61)-ease((t-78.85)/.64))+(ease((t-89.97)/.79)-ease((t-92.16)/.63))+(ease((t-97.23)/.51)-ease((t-104.34)/.68));
+      if(grasp>0){
+        actor.hands[0].updateWorldMatrix(true,false);
+        const palm=vec(0,.065,.025).applyMatrix4(actor.hands[0].matrixWorld).applyMatrix4(inv.copy(root.matrixWorld).invert());
+        const target=palm.sub(base.position).sub(pole.position);
+        target.setLength(Math.max(1.49,Math.min(2.24,target.length()+.067)));
+        top.lerp(target.add(base.position).add(pole.position),grasp)
+      }
+      const direction=top.sub(base.position).sub(pole.position);
+      pole.scale.y=direction.length()/2.11;
+      pole.quaternion.setFromUnitVectors(up,direction.normalize())
+    }
+  }
+

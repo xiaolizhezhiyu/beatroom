@@ -1,0 +1,1082 @@
+{
+  "song_boundaries_ms": [
+    0,
+    155830,
+    288850,
+    441500
+  ],
+  "parts": [
+    "bass",
+    "drums",
+    "vocals",
+    "keys",
+    "guitar"
+  ],
+  "lane_labels": [
+    [
+      "低音",
+      "中低",
+      "中高",
+      "高音"
+    ],
+    [
+      "底鼓",
+      "军鼓",
+      "踩镲·叮镲",
+      "通鼓·吊镲"
+    ],
+    [
+      "唇音",
+      "圆唇",
+      "展唇",
+      "开口"
+    ],
+    [
+      "低音",
+      "中低",
+      "中高",
+      "高音"
+    ],
+    [
+      "低音",
+      "中低",
+      "中高",
+      "高音"
+    ]
+  ],
+  "midi_boundaries": {
+    "bass": [
+      29,
+      34,
+      38
+    ],
+    "keys": [
+      54,
+      60,
+      67
+    ],
+    "guitar": [
+      53,
+      57,
+      62
+    ]
+  },
+  "drums": {
+    "kick": 0,
+    "snare": 1,
+    "hat": 2,
+    "ride": 2,
+    "tom": 3,
+    "crash": 3
+  },
+  "sha256": "a30a7f6eb2d9ca1cc7dc030d5aaaf4918eea87105f532cae40c348f3590d7d00",
+  "songs": [
+    {
+      "bass": {
+        "source_attacks": 187,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 114,
+            "onsets": 114,
+            "doubles": 0,
+            "holds": 7,
+            "lanes": [
+              49,
+              14,
+              37,
+              14
+            ],
+            "peak_keys_down": 1,
+            "first_s": 1.76,
+            "last_s": 153.29,
+            "min_onset_ms": 540,
+            "min_same_key_ms": 540,
+            "min_after_release_ms": 195,
+            "max_rest_s": 5.82
+          },
+          {
+            "difficulty": "标准",
+            "events": 141,
+            "onsets": 141,
+            "doubles": 0,
+            "holds": 14,
+            "lanes": [
+              59,
+              18,
+              44,
+              20
+            ],
+            "peak_keys_down": 1,
+            "first_s": 1.76,
+            "last_s": 153.29,
+            "min_onset_ms": 310,
+            "min_same_key_ms": 395,
+            "min_after_release_ms": 195,
+            "max_rest_s": 5.82
+          },
+          {
+            "difficulty": "困难",
+            "events": 166,
+            "onsets": 166,
+            "doubles": 0,
+            "holds": 24,
+            "lanes": [
+              63,
+              18,
+              46,
+              39
+            ],
+            "peak_keys_down": 1,
+            "first_s": 1.76,
+            "last_s": 153.55,
+            "min_onset_ms": 140,
+            "min_same_key_ms": 240,
+            "min_after_release_ms": 195,
+            "max_rest_s": 5.82
+          }
+        ]
+      },
+      "drums": {
+        "source_attacks": 680,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 180,
+            "onsets": 180,
+            "doubles": 0,
+            "holds": 0,
+            "lanes": [
+              65,
+              64,
+              33,
+              18
+            ],
+            "peak_keys_down": 1,
+            "first_s": 0.17,
+            "last_s": 152.55,
+            "min_onset_ms": 485,
+            "min_same_key_ms": 530,
+            "min_after_release_ms": 530,
+            "max_rest_s": 8.63
+          },
+          {
+            "difficulty": "标准",
+            "events": 320,
+            "onsets": 310,
+            "doubles": 10,
+            "holds": 0,
+            "lanes": [
+              102,
+              80,
+              100,
+              38
+            ],
+            "peak_keys_down": 2,
+            "first_s": 0.17,
+            "last_s": 152.55,
+            "min_onset_ms": 240,
+            "min_same_key_ms": 310,
+            "min_after_release_ms": 310,
+            "max_rest_s": 8.63
+          },
+          {
+            "difficulty": "困难",
+            "events": 451,
+            "onsets": 438,
+            "doubles": 13,
+            "holds": 0,
+            "lanes": [
+              132,
+              127,
+              138,
+              54
+            ],
+            "peak_keys_down": 2,
+            "first_s": 0.17,
+            "last_s": 152.55,
+            "min_onset_ms": 140,
+            "min_same_key_ms": 235,
+            "min_after_release_ms": 235,
+            "max_rest_s": 8.63
+          }
+        ]
+      },
+      "vocals": {
+        "source_attacks": 680,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 174,
+            "onsets": 174,
+            "doubles": 0,
+            "holds": 2,
+            "lanes": [
+              22,
+              40,
+              28,
+              84
+            ],
+            "peak_keys_down": 1,
+            "first_s": 12.13,
+            "last_s": 151.04,
+            "min_onset_ms": 490,
+            "min_same_key_ms": 490,
+            "min_after_release_ms": 490,
+            "max_rest_s": 1.9
+          },
+          {
+            "difficulty": "标准",
+            "events": 344,
+            "onsets": 344,
+            "doubles": 0,
+            "holds": 2,
+            "lanes": [
+              48,
+              83,
+              61,
+              152
+            ],
+            "peak_keys_down": 1,
+            "first_s": 12.13,
+            "last_s": 151.04,
+            "min_onset_ms": 230,
+            "min_same_key_ms": 250,
+            "min_after_release_ms": 250,
+            "max_rest_s": 1.9
+          },
+          {
+            "difficulty": "困难",
+            "events": 502,
+            "onsets": 502,
+            "doubles": 0,
+            "holds": 2,
+            "lanes": [
+              81,
+              123,
+              101,
+              197
+            ],
+            "peak_keys_down": 1,
+            "first_s": 12.13,
+            "last_s": 151.04,
+            "min_onset_ms": 140,
+            "min_same_key_ms": 240,
+            "min_after_release_ms": 240,
+            "max_rest_s": 1.72
+          }
+        ],
+        "source_types": {
+          "syllable": 674,
+          "phonation": 6
+        },
+        "minimum_phonation_at_attack": 0.322
+      },
+      "keys": {
+        "source_attacks": 233,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 89,
+            "onsets": 89,
+            "doubles": 0,
+            "holds": 4,
+            "lanes": [
+              19,
+              29,
+              23,
+              18
+            ],
+            "peak_keys_down": 1,
+            "first_s": 0.125,
+            "last_s": 149.215,
+            "min_onset_ms": 540,
+            "min_same_key_ms": 580,
+            "min_after_release_ms": 195,
+            "max_rest_s": 27.63
+          },
+          {
+            "difficulty": "标准",
+            "events": 148,
+            "onsets": 141,
+            "doubles": 7,
+            "holds": 8,
+            "lanes": [
+              41,
+              42,
+              40,
+              25
+            ],
+            "peak_keys_down": 2,
+            "first_s": 0.125,
+            "last_s": 149.215,
+            "min_onset_ms": 260,
+            "min_same_key_ms": 290,
+            "min_after_release_ms": 195,
+            "max_rest_s": 27.63
+          },
+          {
+            "difficulty": "困难",
+            "events": 204,
+            "onsets": 183,
+            "doubles": 21,
+            "holds": 12,
+            "lanes": [
+              63,
+              61,
+              50,
+              30
+            ],
+            "peak_keys_down": 2,
+            "first_s": 0.125,
+            "last_s": 149.215,
+            "min_onset_ms": 140,
+            "min_same_key_ms": 235,
+            "min_after_release_ms": 195,
+            "max_rest_s": 27.63
+          }
+        ]
+      },
+      "guitar": {
+        "source_attacks": 524,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 161,
+            "onsets": 161,
+            "doubles": 0,
+            "holds": 10,
+            "lanes": [
+              41,
+              16,
+              43,
+              61
+            ],
+            "peak_keys_down": 1,
+            "first_s": 0.105,
+            "last_s": 153.55,
+            "min_onset_ms": 475,
+            "min_same_key_ms": 560,
+            "min_after_release_ms": 195,
+            "max_rest_s": 4.02
+          },
+          {
+            "difficulty": "标准",
+            "events": 303,
+            "onsets": 289,
+            "doubles": 14,
+            "holds": 29,
+            "lanes": [
+              85,
+              23,
+              83,
+              112
+            ],
+            "peak_keys_down": 2,
+            "first_s": 0.105,
+            "last_s": 153.55,
+            "min_onset_ms": 230,
+            "min_same_key_ms": 235,
+            "min_after_release_ms": 195,
+            "max_rest_s": 3.505
+          },
+          {
+            "difficulty": "困难",
+            "events": 459,
+            "onsets": 412,
+            "doubles": 47,
+            "holds": 41,
+            "lanes": [
+              137,
+              38,
+              123,
+              161
+            ],
+            "peak_keys_down": 2,
+            "first_s": 0.105,
+            "last_s": 153.55,
+            "min_onset_ms": 140,
+            "min_same_key_ms": 235,
+            "min_after_release_ms": 195,
+            "max_rest_s": 3.505
+          }
+        ]
+      }
+    },
+    {
+      "bass": {
+        "source_attacks": 81,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 55,
+            "onsets": 55,
+            "doubles": 0,
+            "holds": 4,
+            "lanes": [
+              12,
+              27,
+              13,
+              3
+            ],
+            "peak_keys_down": 1,
+            "first_s": 51.065,
+            "last_s": 124.42,
+            "min_onset_ms": 575,
+            "min_same_key_ms": 575,
+            "min_after_release_ms": 200,
+            "max_rest_s": 6.425
+          },
+          {
+            "difficulty": "标准",
+            "events": 74,
+            "onsets": 74,
+            "doubles": 0,
+            "holds": 8,
+            "lanes": [
+              18,
+              32,
+              19,
+              5
+            ],
+            "peak_keys_down": 1,
+            "first_s": 51.065,
+            "last_s": 124.42,
+            "min_onset_ms": 380,
+            "min_same_key_ms": 400,
+            "min_after_release_ms": 200,
+            "max_rest_s": 6.415
+          },
+          {
+            "difficulty": "困难",
+            "events": 79,
+            "onsets": 79,
+            "doubles": 0,
+            "holds": 11,
+            "lanes": [
+              19,
+              35,
+              19,
+              6
+            ],
+            "peak_keys_down": 1,
+            "first_s": 51.065,
+            "last_s": 124.42,
+            "min_onset_ms": 170,
+            "min_same_key_ms": 320,
+            "min_after_release_ms": 200,
+            "max_rest_s": 6.415
+          }
+        ]
+      },
+      "drums": {
+        "source_attacks": 269,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 83,
+            "onsets": 83,
+            "doubles": 0,
+            "holds": 0,
+            "lanes": [
+              25,
+              33,
+              18,
+              7
+            ],
+            "peak_keys_down": 1,
+            "first_s": 49.47,
+            "last_s": 126.36,
+            "min_onset_ms": 400,
+            "min_same_key_ms": 590,
+            "min_after_release_ms": 590,
+            "max_rest_s": 10.585
+          },
+          {
+            "difficulty": "标准",
+            "events": 160,
+            "onsets": 153,
+            "doubles": 7,
+            "holds": 0,
+            "lanes": [
+              45,
+              39,
+              63,
+              13
+            ],
+            "peak_keys_down": 2,
+            "first_s": 49.47,
+            "last_s": 126.36,
+            "min_onset_ms": 230,
+            "min_same_key_ms": 280,
+            "min_after_release_ms": 280,
+            "max_rest_s": 10.585
+          },
+          {
+            "difficulty": "困难",
+            "events": 202,
+            "onsets": 191,
+            "doubles": 11,
+            "holds": 0,
+            "lanes": [
+              69,
+              46,
+              71,
+              16
+            ],
+            "peak_keys_down": 2,
+            "first_s": 49.47,
+            "last_s": 126.36,
+            "min_onset_ms": 155,
+            "min_same_key_ms": 235,
+            "min_after_release_ms": 235,
+            "max_rest_s": 10.585
+          }
+        ]
+      },
+      "vocals": {
+        "source_attacks": 372,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 115,
+            "onsets": 115,
+            "doubles": 0,
+            "holds": 6,
+            "lanes": [
+              20,
+              31,
+              29,
+              35
+            ],
+            "peak_keys_down": 1,
+            "first_s": 13.78,
+            "last_s": 124.67,
+            "min_onset_ms": 440,
+            "min_same_key_ms": 550,
+            "min_after_release_ms": 550,
+            "max_rest_s": 14.36
+          },
+          {
+            "difficulty": "标准",
+            "events": 209,
+            "onsets": 209,
+            "doubles": 0,
+            "holds": 6,
+            "lanes": [
+              26,
+              53,
+              57,
+              73
+            ],
+            "peak_keys_down": 1,
+            "first_s": 13.78,
+            "last_s": 124.67,
+            "min_onset_ms": 230,
+            "min_same_key_ms": 240,
+            "min_after_release_ms": 240,
+            "max_rest_s": 14.36
+          },
+          {
+            "difficulty": "困难",
+            "events": 301,
+            "onsets": 301,
+            "doubles": 0,
+            "holds": 6,
+            "lanes": [
+              38,
+              80,
+              85,
+              98
+            ],
+            "peak_keys_down": 1,
+            "first_s": 13.62,
+            "last_s": 124.67,
+            "min_onset_ms": 140,
+            "min_same_key_ms": 240,
+            "min_after_release_ms": 240,
+            "max_rest_s": 14.36
+          }
+        ],
+        "source_types": {
+          "syllable": 363,
+          "phonation": 9
+        },
+        "minimum_phonation_at_attack": 0.329
+      },
+      "keys": {
+        "source_attacks": 515,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 145,
+            "onsets": 145,
+            "doubles": 0,
+            "holds": 9,
+            "lanes": [
+              28,
+              23,
+              40,
+              54
+            ],
+            "peak_keys_down": 1,
+            "first_s": 0.855,
+            "last_s": 131.985,
+            "min_onset_ms": 495,
+            "min_same_key_ms": 585,
+            "min_after_release_ms": 195,
+            "max_rest_s": 6.71
+          },
+          {
+            "difficulty": "标准",
+            "events": 277,
+            "onsets": 265,
+            "doubles": 12,
+            "holds": 27,
+            "lanes": [
+              56,
+              45,
+              72,
+              104
+            ],
+            "peak_keys_down": 2,
+            "first_s": 0.855,
+            "last_s": 131.985,
+            "min_onset_ms": 230,
+            "min_same_key_ms": 235,
+            "min_after_release_ms": 195,
+            "max_rest_s": 6.71
+          },
+          {
+            "difficulty": "困难",
+            "events": 458,
+            "onsets": 411,
+            "doubles": 47,
+            "holds": 38,
+            "lanes": [
+              96,
+              95,
+              115,
+              152
+            ],
+            "peak_keys_down": 2,
+            "first_s": 0.855,
+            "last_s": 131.985,
+            "min_onset_ms": 140,
+            "min_same_key_ms": 235,
+            "min_after_release_ms": 195,
+            "max_rest_s": 6.71
+          }
+        ]
+      },
+      "guitar": {
+        "source_attacks": 278,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 105,
+            "onsets": 105,
+            "doubles": 0,
+            "holds": 7,
+            "lanes": [
+              16,
+              14,
+              25,
+              50
+            ],
+            "peak_keys_down": 1,
+            "first_s": 12.345,
+            "last_s": 131.05,
+            "min_onset_ms": 410,
+            "min_same_key_ms": 410,
+            "min_after_release_ms": 195,
+            "max_rest_s": 14.105
+          },
+          {
+            "difficulty": "标准",
+            "events": 175,
+            "onsets": 167,
+            "doubles": 8,
+            "holds": 17,
+            "lanes": [
+              32,
+              17,
+              46,
+              80
+            ],
+            "peak_keys_down": 2,
+            "first_s": 12.345,
+            "last_s": 131.05,
+            "min_onset_ms": 245,
+            "min_same_key_ms": 245,
+            "min_after_release_ms": 195,
+            "max_rest_s": 14.105
+          },
+          {
+            "difficulty": "困难",
+            "events": 274,
+            "onsets": 246,
+            "doubles": 28,
+            "holds": 36,
+            "lanes": [
+              52,
+              34,
+              70,
+              118
+            ],
+            "peak_keys_down": 2,
+            "first_s": 12.345,
+            "last_s": 131.05,
+            "min_onset_ms": 145,
+            "min_same_key_ms": 235,
+            "min_after_release_ms": 195,
+            "max_rest_s": 14.105
+          }
+        ]
+      }
+    },
+    {
+      "bass": {
+        "source_attacks": 82,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 63,
+            "onsets": 63,
+            "doubles": 0,
+            "holds": 4,
+            "lanes": [
+              16,
+              26,
+              15,
+              6
+            ],
+            "peak_keys_down": 1,
+            "first_s": 13.52,
+            "last_s": 131.56,
+            "min_onset_ms": 575,
+            "min_same_key_ms": 575,
+            "min_after_release_ms": 320,
+            "max_rest_s": 25.995
+          },
+          {
+            "difficulty": "标准",
+            "events": 72,
+            "onsets": 72,
+            "doubles": 0,
+            "holds": 7,
+            "lanes": [
+              18,
+              26,
+              17,
+              11
+            ],
+            "peak_keys_down": 1,
+            "first_s": 13.52,
+            "last_s": 131.56,
+            "min_onset_ms": 395,
+            "min_same_key_ms": 475,
+            "min_after_release_ms": 195,
+            "max_rest_s": 25.995
+          },
+          {
+            "difficulty": "困难",
+            "events": 79,
+            "onsets": 79,
+            "doubles": 0,
+            "holds": 11,
+            "lanes": [
+              18,
+              27,
+              17,
+              17
+            ],
+            "peak_keys_down": 1,
+            "first_s": 13.52,
+            "last_s": 131.56,
+            "min_onset_ms": 285,
+            "min_same_key_ms": 355,
+            "min_after_release_ms": 195,
+            "max_rest_s": 25.995
+          }
+        ]
+      },
+      "drums": {
+        "source_attacks": 384,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 122,
+            "onsets": 122,
+            "doubles": 0,
+            "holds": 0,
+            "lanes": [
+              46,
+              45,
+              27,
+              4
+            ],
+            "peak_keys_down": 1,
+            "first_s": 13.37,
+            "last_s": 132.76,
+            "min_onset_ms": 420,
+            "min_same_key_ms": 740,
+            "min_after_release_ms": 740,
+            "max_rest_s": 13.925
+          },
+          {
+            "difficulty": "标准",
+            "events": 217,
+            "onsets": 211,
+            "doubles": 6,
+            "holds": 0,
+            "lanes": [
+              69,
+              58,
+              77,
+              13
+            ],
+            "peak_keys_down": 2,
+            "first_s": 13.37,
+            "last_s": 132.76,
+            "min_onset_ms": 290,
+            "min_same_key_ms": 290,
+            "min_after_release_ms": 290,
+            "max_rest_s": 13.925
+          },
+          {
+            "difficulty": "困难",
+            "events": 270,
+            "onsets": 261,
+            "doubles": 9,
+            "holds": 0,
+            "lanes": [
+              81,
+              70,
+              101,
+              18
+            ],
+            "peak_keys_down": 2,
+            "first_s": 13.37,
+            "last_s": 132.76,
+            "min_onset_ms": 160,
+            "min_same_key_ms": 290,
+            "min_after_release_ms": 290,
+            "max_rest_s": 13.925
+          }
+        ]
+      },
+      "vocals": {
+        "source_attacks": 435,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 146,
+            "onsets": 146,
+            "doubles": 0,
+            "holds": 9,
+            "lanes": [
+              25,
+              37,
+              36,
+              48
+            ],
+            "peak_keys_down": 1,
+            "first_s": 2.28,
+            "last_s": 141.73,
+            "min_onset_ms": 420,
+            "min_same_key_ms": 590,
+            "min_after_release_ms": 420,
+            "max_rest_s": 3.81
+          },
+          {
+            "difficulty": "标准",
+            "events": 252,
+            "onsets": 252,
+            "doubles": 0,
+            "holds": 14,
+            "lanes": [
+              30,
+              76,
+              65,
+              81
+            ],
+            "peak_keys_down": 1,
+            "first_s": 2.28,
+            "last_s": 141.73,
+            "min_onset_ms": 230,
+            "min_same_key_ms": 290,
+            "min_after_release_ms": 195,
+            "max_rest_s": 3.81
+          },
+          {
+            "difficulty": "困难",
+            "events": 335,
+            "onsets": 335,
+            "doubles": 0,
+            "holds": 24,
+            "lanes": [
+              44,
+              94,
+              86,
+              111
+            ],
+            "peak_keys_down": 1,
+            "first_s": 2.28,
+            "last_s": 141.73,
+            "min_onset_ms": 140,
+            "min_same_key_ms": 240,
+            "min_after_release_ms": 195,
+            "max_rest_s": 3.59
+          }
+        ],
+        "source_types": {
+          "phonation": 33,
+          "syllable": 402
+        },
+        "minimum_phonation_at_attack": 0.345
+      },
+      "keys": {
+        "source_attacks": 567,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 156,
+            "onsets": 156,
+            "doubles": 0,
+            "holds": 10,
+            "lanes": [
+              42,
+              24,
+              49,
+              41
+            ],
+            "peak_keys_down": 1,
+            "first_s": 12.39,
+            "last_s": 144.235,
+            "min_onset_ms": 515,
+            "min_same_key_ms": 550,
+            "min_after_release_ms": 195,
+            "max_rest_s": 3.01
+          },
+          {
+            "difficulty": "标准",
+            "events": 310,
+            "onsets": 296,
+            "doubles": 14,
+            "holds": 28,
+            "lanes": [
+              91,
+              44,
+              94,
+              81
+            ],
+            "peak_keys_down": 2,
+            "first_s": 12.39,
+            "last_s": 144.235,
+            "min_onset_ms": 230,
+            "min_same_key_ms": 240,
+            "min_after_release_ms": 195,
+            "max_rest_s": 3.01
+          },
+          {
+            "difficulty": "困难",
+            "events": 486,
+            "onsets": 436,
+            "doubles": 50,
+            "holds": 30,
+            "lanes": [
+              131,
+              81,
+              157,
+              117
+            ],
+            "peak_keys_down": 2,
+            "first_s": 12.39,
+            "last_s": 144.235,
+            "min_onset_ms": 140,
+            "min_same_key_ms": 235,
+            "min_after_release_ms": 195,
+            "max_rest_s": 3.01
+          }
+        ]
+      },
+      "guitar": {
+        "source_attacks": 320,
+        "levels": [
+          {
+            "difficulty": "入门",
+            "events": 153,
+            "onsets": 153,
+            "doubles": 0,
+            "holds": 10,
+            "lanes": [
+              34,
+              63,
+              48,
+              8
+            ],
+            "peak_keys_down": 1,
+            "first_s": 1.505,
+            "last_s": 144.07,
+            "min_onset_ms": 485,
+            "min_same_key_ms": 590,
+            "min_after_release_ms": 590,
+            "max_rest_s": 10.845
+          },
+          {
+            "difficulty": "标准",
+            "events": 269,
+            "onsets": 257,
+            "doubles": 12,
+            "holds": 26,
+            "lanes": [
+              58,
+              100,
+              93,
+              18
+            ],
+            "peak_keys_down": 2,
+            "first_s": 1.505,
+            "last_s": 144.07,
+            "min_onset_ms": 230,
+            "min_same_key_ms": 245,
+            "min_after_release_ms": 195,
+            "max_rest_s": 10.845
+          },
+          {
+            "difficulty": "困难",
+            "events": 322,
+            "onsets": 289,
+            "doubles": 33,
+            "holds": 42,
+            "lanes": [
+              79,
+              112,
+              102,
+              29
+            ],
+            "peak_keys_down": 2,
+            "first_s": 1.505,
+            "last_s": 144.07,
+            "min_onset_ms": 140,
+            "min_same_key_ms": 245,
+            "min_after_release_ms": 195,
+            "max_rest_s": 10.845
+          }
+        ]
+      }
+    }
+  ],
+  "validated_charts": 45,
+  "checks": [
+    "source time, lane, velocity and sustain",
+    "visible vocal activity at onset",
+    "within song bounds",
+    "difficulty spacing and count",
+    "same key and release recovery",
+    "concurrent key limit including holds",
+    "nested onset times, keys and velocities",
+    "four playable lanes"
+  ]
+}

@@ -1,0 +1,53 @@
+    // The face settles into a relaxed or concentrated resting pose. A smile is a brief exchange.
+    const motion=singer?lead.walk:cat?bass.walk:0;
+    const emphatic=clamp(expression*.64+accent*.71);
+    const word=showing?lead.gesture:'rest',g=showing?lead.strength:0;
+    const on=(...names)=>names.includes(word)?g:0;
+    const cycle=((beats+64+j*3.85)%32+32)%32;
+    const listen=clamp(.79*cue(cycle,5.08,8.24,.56)+.91*cue(cycle,22.8,26.39,.73)+.31*connection);
+    const smileMoment=song===0?cue(time,47.79,49.61,.38)+cue(time,110.83,112.05,.28)+cue(time,142.11,143.4,.32):
+      song===1?cue(time,13.58,14.73,.32)+cue(time,115.10,116.74,.36):
+      cue(time,33.73,35.46,.41)+cue(time,61.28,62.82,.37)+cue(time,111.67,113.22,.35);
+    const smile=showing?clamp(smileMoment*(singer?.87:connection*1.19)):0;
+    const quiet=clamp((singer?.83*on('bow','chest')+.62*on('low')+(song===1?.38*lead.sit:0):
+      .48*cue(cycle,17,21.8,.94)+.31*Math.max(0,-hy))+.13*(1-expression))*(1-smile);
+    const drive=singer?on('punch','point','up')+.51*on('reach'):.58*cue(cycle,9,14.9,1.05)+.53*cue(cycle,26.9,30.82,.83);
+    const effort=clamp((singer?.18:.23)+.68*drive+.27*emphatic+.25*accent-.21*listen-.32*quiet)*(1-smile);
+    const emphaticClose=singer?(song===0?
+      cue(time,21.02,21.59,.13)+cue(time,53.97,54.76,.13)+cue(time,62.02,62.73,.19)+cue(time,103.4,104.01,.14)+cue(time,130.77,131.62,.18):
+      song===1?cue(time,3.54,4.01,.12)+cue(time,27.04,28.12,.19)+cue(time,55.08,55.86,.14)+cue(time,65.27,66.36,.21)+cue(time,98.21,98.95,.19):
+      cue(time,3.03,3.68,.13)+cue(time,20.56,21.53,.21)+cue(time,44.08,44.66,.13)+cue(time,64.75,65.49,.14)+cue(time,99.72,100.61,.19)):
+      cue(cycle,12.37,13.64,.37)*.98;
+    if(showing)close=Math.max(close,emphaticClose);
+    const concentration=singer?quiet:clamp(.78*Math.max(0,-hy)+.42*effort);
+    const asym=clamp(.57*tx+.52*listen-.24*effort,-1,1);
+    const headTilt=showing?.095*quiet+.091*concentration-.17*emphaticClose-.067*effort:0;
+    actor.head.rotation.y+=hx*(singer?.252:.349)+.088*connection*hx;
+    actor.head.rotation.x+=-.236*hy+.023*close-.035*emphatic+headTilt;
+    actor.head.rotation.z+=-.055*hx+.051*connection+.02*motion+.084*listen-.067*quiet;
+    const gazeX=clamp(.85*tx+.34*(tx-hx)+tiny,-1,1),gazeY=clamp(.95*ty+.37*(ty-hy)+tiny,-1,1);
+    const bright=clamp(.38*emphatic+.46*connection+.27*focus+.34*listen);
+    for(const eye of actor.gaze){
+      const {root,iris,brow,side,baseY,browY,browTilt}=eye;
+      const asymmetry=side*(.047*asym+.016*Math.sin(.83*time+j));
+      const aperture=clamp(.976+.11*listen-.23*smile-.22*effort-.24*concentration+asymmetry,.58,1.09);
+      const closure=clamp(close*(1+.025*side));
+      eye.lids(aperture,smile,closure,effort);
+      root.position.y=baseY-.004*closure+.003*hy;
+      iris.position.x=.019*gazeX-side*(.001+.002*connection);
+      iris.position.y=.012*gazeY-.0018*closure;
+      const dilation=1+.036*bright+.009*Math.sin(time*1.15);
+      iris.scale.set(dilation,dilation,1);
+      brow.position.y=browY+.026*listen+.021*side*asym+.016*smile-.021*closure-.018*quiet-.042*effort;
+      brow.rotation.z=browTilt+side*(.419*effort-.135*smile-.26*quiet-.047*listen)+.108*asym;
+      brow.position.z=eye.browZ+.009*effort+.005*quiet-.006*listen
+    }
+    const level=showing?expression:0;
+    const syllable=clamp((level-.096)*1.21);
+    const open=singer?clamp(syllable*(.81+.19*effort)+.14*smile+.094*accent):
+      clamp(.21*listen+.072*effort+.32*smile+.18*accent+.14*emphaticClose-.093);
+    const round=singer?clamp((.15+.63*(1-pitch)+.19*Math.sin(beats*2.4))*(.27+.83*syllable)+.18*quiet)*(1-smile):clamp(.67*listen+.19*concentration);
+    const curve=.049*smile-.015*effort-.021*quiet-.0035-.008*concentration;
+    actor.shapeMouth({open,round,curve,asym,effort,smile,listen})
+  };
+}

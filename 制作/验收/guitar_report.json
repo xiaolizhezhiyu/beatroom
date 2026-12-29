@@ -1,0 +1,168 @@
+{
+  "scoreSHA256": "91ae0b22c98c7108831396dc8b77d7ee4a2d1da0da8ea97a06bbf7bb3fc75b9a",
+  "rigSHA256": "207431b608639f070aaa289b259243775993c122b765f9d521575149a11acc72",
+  "results": [
+    {
+      "song": 0,
+      "tuning": [
+        38,
+        45,
+        50,
+        55,
+        59,
+        64
+      ],
+      "sourceNotes": 834,
+      "groups": 524,
+      "sounded": 834,
+      "fretted": 754,
+      "openStrings": 80,
+      "frames": 9350,
+      "failureCount": 0,
+      "issues": [],
+      "fingerWireGap": {
+        "count": 754,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "pickingError": {
+        "count": 834,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "chordRollSeconds": {
+        "count": 834,
+        "p50": 0,
+        "p95": 0.0285,
+        "p99": 0.038,
+        "max": 0.042
+      },
+      "stepAt60fps": {
+        "count": 121537,
+        "p50": 0.0000693,
+        "p95": 0.0237977,
+        "p99": 0.0393967,
+        "max": 0.0812237
+      },
+      "seekDrift": {
+        "count": 40,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      }
+    },
+    {
+      "song": 1,
+      "tuning": [
+        40,
+        45,
+        50,
+        55,
+        59,
+        64
+      ],
+      "sourceNotes": 478,
+      "groups": 278,
+      "sounded": 478,
+      "fretted": 442,
+      "openStrings": 36,
+      "frames": 7982,
+      "failureCount": 0,
+      "issues": [],
+      "fingerWireGap": {
+        "count": 442,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "pickingError": {
+        "count": 478,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "chordRollSeconds": {
+        "count": 478,
+        "p50": 0,
+        "p95": 0.038,
+        "p99": 0.042,
+        "max": 0.042
+      },
+      "stepAt60fps": {
+        "count": 103753,
+        "p50": 0,
+        "p95": 0.0223994,
+        "p99": 0.0426932,
+        "max": 0.072645
+      },
+      "seekDrift": {
+        "count": 34,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      }
+    },
+    {
+      "song": 2,
+      "tuning": [
+        40,
+        45,
+        50,
+        55,
+        59,
+        64
+      ],
+      "sourceNotes": 500,
+      "groups": 320,
+      "sounded": 500,
+      "fretted": 448,
+      "openStrings": 52,
+      "frames": 9159,
+      "failureCount": 0,
+      "issues": [],
+      "fingerWireGap": {
+        "count": 448,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "pickingError": {
+        "count": 500,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      },
+      "chordRollSeconds": {
+        "count": 500,
+        "p50": 0,
+        "p95": 0.006,
+        "p99": 0.008,
+        "max": 0.008
+      },
+      "stepAt60fps": {
+        "count": 119054,
+        "p50": 0,
+        "p95": 0.0177743,
+        "p99": 0.0323357,
+        "max": 0.0763615
+      },
+      "seekDrift": {
+        "count": 39,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "max": 0
+      }
+    }
+  ]
+}

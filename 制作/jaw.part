@@ -1,0 +1,64 @@
+  // A continuous lip contour with independently curved corners, jaw drop and lip rounding.
+  // Each copy owns its mouth vertices so that the three rooms can be animated separately.
+  function makeVoiceFace(actor,kind){
+    const lead=kind==='bear',cat=kind==='cat',panda=kind==='panda';
+    const chin=group(0,-.02,-.098,actor.mouth),snout=paint(lead?0xe4a470:0xf0d2ac);
+    oval(chin,0,0,0,.159,.083,.083,snout);
+    const cheeks=[-1,1].map(k=>actor.head.getObjectByName(kind+'-pad-'+k));
+    const count=30,rows=3;
+    function stripMaterial(color,intensity){
+      return new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:intensity,roughness:.78,side:T.DoubleSide,envMapIntensity:.16})
+    }
+    function band(name,material){
+      const g=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(3*(count+1)*rows),3);
+      pos.setUsage(T.DynamicDrawUsage);g.setAttribute('position',pos);
+      const norm=new Float32Array(pos.count*3),indices=[];
+      for(let i=0;i<pos.count;i++){
+        norm[3*i+2]=1;
+        if(i>=count+1&&i%(count+1)>0){
+          const b=i-(count+1),a=b-1;indices.push(a,b,i-1,b,i,i-1)
+        }
+      }
+      g.setAttribute('normal',new T.BufferAttribute(norm,3));g.setIndex(indices);
+      const mesh=add(g,material,0,0,0,actor.mouth);mesh.name=kind+'-'+name;mesh.frustumCulled=false;
+      return {mesh,pos}
+    }
+    const border=band('lip',stripMaterial(lead?0x37171a:0x4d2427,.18)),inner=band('vowel',stripMaterial(0x2b081b,.14));
+    const tongue=band('tongue',stripMaterial(0xc15560,.17)),teeth=band('teeth',stripMaterial(0xffebd2,.34));
+    const set=(p,i,x,y1,y2,z)=>{
+      p.setXYZ(i,x,y1,z);p.setXYZ(i+count+1,x,(y1+y2)*.5,z+.0004);p.setXYZ(i+2*count+2,x,y2,z)
+    };
+    return ({open,round,curve,asym,effort,smile,listen})=>{
+      const width=(lead?.114:cat?.102:.096)*(1-.48*round+.20*smile+.10*effort+.032*open);
+      const gap=(lead?.123:.082)*open;
+      const teethH=Math.min(gap*.216,.018)*(1-.87*round);
+      const y0=-.006+.012*open-.008*round;
+      const chinDrop=gap*.73;
+      chin.position.set(.006*asym,-.014-chinDrop,-.105-.022*open);
+      chin.scale.set(.96+.07*effort-.115*round,.82+.16*open,.94+.12*round);
+      teeth.mesh.visible=gap>.039&&teethH>.003;
+      tongue.mesh.visible=gap>.026;
+      inner.mesh.visible=gap>.005;
+      for(let i=0;i<=count;i++){
+        const u=i*2/count-1,shape=Math.sqrt(Math.max(0,1-u*u)),x=width*u;
+        const y=y0+curve*u*u+.012*asym*u;
+        const top=y+gap*(.075+.19*round)*shape-.003*effort*Math.cos(u*PI*1.63);
+        const base=y-gap*(.925-.19*round)*shape;
+        const depth=.007-.011*u*u+.007*round;
+        const lip=(.0097+.0026*effort)*(.3+.7*shape);
+        set(border.pos,i,x*1.045,base-lip,top+lip,depth);
+        set(inner.pos,i,x,base,top,depth+.0019);
+        const letter=Math.max(0,1-u*u*1.7);
+        set(teeth.pos,i,x,top-teethH*Math.min(1,letter*3),top,depth+.003);
+        set(tongue.pos,i,x,base,base+gap*.32*letter,depth+.0031)
+      }
+      for(const item of [border,inner,tongue,teeth])item.pos.needsUpdate=true;
+      for(const [i,pad] of cheeks.entries()){
+        const k=i?1:-1;
+        pad.position.y=-.122+.024*smile+.006*effort+.006*asym*k-.006*round;
+        pad.position.x=k*(.077+.016*smile-.013*round);
+        pad.position.z=.566+.009*round;
+        pad.scale.y=1-.113*smile+.048*listen;pad.rotation.z=k*(.075+.137*smile-.068*effort)
+      }
+    }
+  }

@@ -1,0 +1,76 @@
+  const blocking=makeBlocking(), downAxis=new T.Vector3(0,-1,0),upAxis=new T.Vector3(0,1,0);
+  const vec=(...p)=>new T.Vector3(...p);
+  const neutral=[[.93,1.52,-.065],[-3.45,.16,.235]];
+  function homePose(song,j,weight){
+    const s=j?1.03:1.24,p=blocking(song,0,j,s),[x,z,r]=neutral[j];
+    p.x=lerp(x,p.x,weight);p.z=lerp(z,p.z,weight);p.yaw=lerp(r,p.yaw,weight);
+    p.sit*=weight;
+    for(const [i,f] of p.feet.entries()){
+      f.x=lerp((i?1:-1)*.222,f.x,weight);f.z=lerp((i?1:-1)*.038,f.z,weight)
+    }
+    return p
+  }
+  function link(g,a,b,axisLength){
+    const axis=b.clone().sub(a);g.position.copy(a);
+    g.scale.y=axis.length()/axisLength;g.quaternion.setFromUnitVectors(downAxis,axis.normalize())
+  }
+  // Intersect the two segment spheres in the plane of the requested knee or elbow.
+  function bend(parts,base,end,pole,radius,isArm=false){
+    const line=end.clone().sub(base),d=line.length();line.normalize();
+    pole.addScaledVector(line,-pole.dot(line)).normalize();
+    const mid=base.clone().lerp(end,.5).addScaledVector(pole,Math.sqrt(Math.max(.0005,radius*radius-d*d*.25)));
+    link(parts.upper,base,mid,isArm?.414:.39);link(parts.lower,mid,end,isArm?.415:.39)
+  }
+  const gestures={
+    rest:[-.63,-.142,.31,-1.76,-.27,-.46,.76],low:[-.62,-.264,.18,-2.3,0,-.46,1.2],
+    open:[-1.089,.408,.324,-.36,-.33,1.13,.12],reach:[-.408,.45,.899,1.22,-.194,.18,.04],
+    chest:[-.111,.317,.465,-.1,-.31,-.76,.43],cue:[-.773,.646,.691,.53,-.5,.91,.32],
+    point:[-.552,.542,.844,1.32,-.18,.12,1.63],punch:[-.872,.825,.469,.58,0,.45,1.76],
+    bow:[-.415,.137,.5,-.59,-.31,-.63,.83],up:[-.854,1.127,.187,.02,0,.15,1.74]
+  };
+  function performRig(actor,j,p,moment,beat,voice,accent,rhythm,phrasing){
+    const {a,torso,head,legs,arms,hands}=actor;
+    const {x,z,yaw,sit,walk,bob,step,gesture,strength}=p;
+    const g=j?0:strength, emphasis=name=>gesture===name?g:0;
+    const fold=emphasis('bow'),scoop=emphasis('reach'),cue=emphasis('cue'),pose=j?0:Math.sin(PI*sit);
+    a.position.x=x;a.position.z=z;a.rotation.y=yaw;
+    const lean=fold*.375+.083*scoop+.105*walk+.115*sit+.32*pose;
+    const hip=(j?.892:.951)-.033*beat+.052*bob-.33*sit-.107*fold-.047*pose+.024*accent;
+    torso.position.set(.048*step+.016*phrasing,hip,-.102*sit+.017*rhythm);
+    torso.rotation.set(lean+.013*rhythm,.085*step+.056*phrasing-.127*cue,-.049*step-.049*rhythm-.09*cue+.059*accent);
+    head.rotation.y+=-.155*yaw*(yaw<1.55?1:0)-.22*cue+.078*step;
+    head.rotation.x+=.126*fold-.116*scoop-.185*emphasis('up')-.064*walk-.06*sit;
+    head.rotation.z+=.04*step-.072*cue;
+    for(let side=0;side<2;side++){
+      const k=side?1:-1,F=p.feet[side],L=legs[side];
+      L.shoe.position.set(F.x,F.y,F.z);L.shoe.rotation.set(F.pitch,F.yaw,0,'YXZ');
+      L.shade.position.set(F.x,.026,F.z);L.shade.rotation.y=F.yaw;
+      L.shade.scale.setScalar(1+1.3*(F.y-.122));
+      const ball=vec(k*.193,-.052,0).applyQuaternion(torso.quaternion).add(torso.position);
+      const ankle=vec(0,.047,-.02).applyQuaternion(L.shoe.quaternion).add(L.shoe.position);
+      bend(L,ball,ankle,vec(k*(.118+.44*sit),.07,1),j?.355:.383)
+    }
+    if(j!==0)return;
+    // Animate the elbows first, then the wrist pitch, finger curl and grille-to-mouth distance.
+    const rest=gestures.rest,keyframe=gestures[gesture]||rest;
+    const [hx,hy,hz,rx,ry,rz,curl]=rest.map((a,k)=>lerp(a,keyframe[k],g));
+    const left=hands[0],right=hands[1];
+    left.position.set(hx-.033*rhythm-.04*accent,hy+.076*phrasing+.129*beat*(.28+emphasis('punch'))+.11*accent,hz+.135*step*(1-g)+.042*rhythm);
+    left.rotation.set(rx+.159*rhythm,ry,rz+.117*phrasing,'YXZ');
+    for(const [n,digit] of actor.fingers.entries()){
+      const point=(gesture==='point'||gesture==='up')&&n===3;
+      digit.rotation.x=point?.35*(1-g):curl+.095*Math.sin(moment*5+n);
+      digit.rotation.z=(1.5-n)*(.114+.093*emphasis('open'))
+    }
+    const mouth=actor.mouth.position.clone().applyQuaternion(head.quaternion).add(head.position);
+    const lower=emphasis('low')*.97+.21*fold;
+    const direction=vec(-.635-.058*phrasing,.646+.082*voice,-.393).normalize().lerp(vec(-.35,.22,.91),lower).normalize();
+    const aim=mouth.add(vec(.095+.035*rhythm,-.048-.02*(1-voice),.107));
+    right.position.copy(aim).addScaledVector(direction,-.266).lerp(vec(.648,-.081+.072*rhythm,.387-.16*step),lower);
+    right.quaternion.setFromUnitVectors(upAxis,direction);
+    for(const [k,limb] of arms.entries()){
+      const side=k?1:-1,shoulder=vec(side*.392,.383,.028),hand=hands[k];
+      const wrist=hand.position.clone().lerp(shoulder,.09);
+      bend(limb,shoulder,wrist,vec(side*.47,-1,-.18),k?.434:.415,true)
+    }
+  }

@@ -1,0 +1,93 @@
+  // One phase-locked spot microphone for the entire take. Change its balance
+  // without starting individual samples, altering tempo or replacing the band.
+  let partRequest=0, partReady=null, partLive=null;
+  function closePart(forget=true){
+    if(forget){partRequest++;partReady=null}
+    if(!partLive)return;
+    const {mic,bus}=partLive;
+    partLive=null;
+    if(deck){
+      const now=context.currentTime;
+      hold(deck.input.gain,now);
+      deck.input.gain.linearRampToValueAtTime(1,now+.014)
+    }
+    release(mic,.014);
+    mic.source.addEventListener('ended',()=>bus.disconnect(),{once:true})
+  }
+  async function preparePart(song,lane){
+    closePart();
+    if(!context||!Number.isInteger(song)||!TRACKS[song]||!Number.isInteger(lane)||lane<0||lane>4)return false;
+    clearSpot();
+    const ticket=partRequest;
+    try{
+      const buffer=await microphone(song,lane);
+      if(ticket!==partRequest||buffer.duration<TRACKS[song].end-TRACKS[song].start-.08)return false;
+      partReady={song,lane,buffer};
+      return true
+    }catch{return false}
+  }
+  function startPart(song,when,offset,length,fade,outro){
+    if(!partReady||partReady.song!==song){closePart();return}
+    const {lane,buffer}=partReady;
+    const duration=Math.min(length,buffer.duration-offset);
+    if(duration<=0)return;
+    // The mono Opus fold-down is ~sqrt(2) times the stereo centre. Retain
+    // the side signal and part of the centre even when the player rests.
+    const centre=.85*Math.SQRT1_2;
+    const bed=-centre*[.62,.54,.53,.66,.64][lane];
+    const top=centre*[.42,.29,.32,.84,.62][lane];
+    const bus=context.createGain();
+    bus.gain.value=bed;bus.connect(deck.input);
+    // Reserve headroom for real vocal peaks and double stops.
+    deck.input.gain.value=song===1&&lane===3?.775:.835;
+    const mic=voice(buffer,bus);
+    mic.gain.setValueAtTime(0,when);
+    mic.gain.linearRampToValueAtTime(1,when+Math.min(fade,duration/3));
+    mic.gain.setValueAtTime(1,when+duration-Math.min(outro,duration/3));
+    mic.gain.linearRampToValueAtTime(0,when+duration);
+    mic.source.start(when,offset,duration);
+    partLive={mic,bus,bed,top,when,end:when+duration,keys:[null,null,null,null]}
+  }
+  function partEnvelope(){
+    const {bus,bed,when,keys}=partLive;
+    const now=Math.max(context.currentTime,when),gain=bus.gain;
+    hold(gain,now);
+    const voices=keys.filter(note=>note&&note.until>now);
+    const release=[.155,.088,.163,.208,.176][partReady.lane];
+    if(!voices.length){gain.linearRampToValueAtTime(bed,now+release);return}
+    const peak=Math.max(...voices.map(n=>n.level)),until=Math.max(...voices.map(n=>n.until));
+    const attack=Math.min(.012,.55*(until-now));
+    gain.linearRampToValueAtTime(peak,now+attack);
+    gain.setValueAtTime(peak,until);
+    gain.linearRampToValueAtTime(bed,until+release)
+  }
+  function partHit(key,duration=0,velocity=1){
+    if(!partLive||!Number.isInteger(key)||key<0||key>3)return false;
+    const now=Math.max(context.currentTime,partLive.when);
+    if(now>=partLive.end)return false;
+    const power=Number.isFinite(velocity)?Math.max(0,Math.min(1,velocity)):1;
+    const length=Number.isFinite(duration)?Math.max(0,duration):0;
+    const tail=[.228,.167,.246,.282,.224][partReady.lane];
+    partLive.keys[key]={long:length>0,until:now+Math.max(length,tail),level:partLive.top*(.48+.52*power)};
+    partEnvelope();
+    return true
+  }
+  function partUp(key){
+    const note=partLive?.keys[key];
+    // A tap keeps its transient. Releasing one key of a chord never mutes
+    // the other finger, even if both started on the very same frame.
+    if(!note?.long)return;
+    note.long=false;
+    const now=context.currentTime;
+    if(note.until<=now)return;
+    note.until=now;
+    partEnvelope()
+  }
+  function partState(){
+    const now=context?.currentTime??0;
+    return {song:partReady?.song??-1,lane:partReady?.lane??-1,ready:!!partReady,
+      active:!!partLive&&now<partLive.end,clock:position(),gain:partLive?.bus.gain.value??0,
+      bed:partLive?.bed??0,keys:partLive?.keys.map(n=>!!n&&n.until>now)??[false,false,false,false]}
+  }
+
+
