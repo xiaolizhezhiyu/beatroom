@@ -1,6 +1,7 @@
 # Preserve bundled audio, font data and prebuilt HTML byte for byte.
 * -text
 *.md text eol=lf
+*.svg text eol=lf
 *.py text eol=lf
 *.cjs text eol=lf
 *.jpg binary
